@@ -2169,7 +2169,7 @@ function bind(){
 }
 
 /* V3.3.6: 每個底圖來源獨立測試單張圖磚，結果不依賴 Leaflet 渲染。 */
-const DIAG_VERSION='V3.4.35-20261224';
+const DIAG_VERSION='V3.4.36-20261224';
 let DIAG_LAST='尚未執行';
 function diagTile(lat,lng,z){const n=2**z;return {x:Math.floor((lng+180)/360*n),y:Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n),z};}
 function diagUrls(){let c=getMapCenter(),z=Math.max(10,Math.min(17,Math.floor(STATE.maps[0]?.getZoom()||13))),p=diagTile(c.lat,c.lng,z);const tpl=(s)=>s.replace('{z}',p.z).replace('{x}',p.x).replace('{y}',p.y);
@@ -2234,7 +2234,7 @@ async function inspectF03Coverage(){
   const checkZ=Math.min(12,Math.max(0,Math.floor(z))),r=window.PigF03.tileRange(bnd,checkZ);
   const tasks=[];for(let y=r.ymin;y<=r.ymax;y++)for(let x=r.xmin;x<=r.xmax;x++)tasks.push({x,y,z:checkZ});
   const count=tasks.length,shown=STATE.view==='aerial'?currentF03Canvas(1):currentF03Canvas(0),year=STATE.year;
-  const lines=[`V3.4.35 F03 官方索引來源檢查（${new Date().toLocaleString('zh-TW')}）`,
+  const lines=[`V3.4.36 F03 官方索引來源檢查（${new Date().toLocaleString('zh-TW')}）`,
    `盤查年度：民國 ${year===4?'112':'111'} 年；畫面 Z${z}；索引最高 Z12`,
    `畫面：${shown.rendered}/${shown.canvas} 張載入；內建官方快照 ${shown.snapshot} 張；參考 ${shown.approximate} 張；索引無圖磚 ${shown.indexEmpty} 張；未確認 ${shown.unresolved} 張`,
    `目前視窗 ${count} 個 Z${checkZ} 檢查格；各格可共用同一官方來源`];

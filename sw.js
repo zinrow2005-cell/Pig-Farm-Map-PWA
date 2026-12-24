@@ -1,5 +1,5 @@
-/* V3.4.35: network-first static files; old JS/CSS must not mask a deployed update. */
-const CACHE='pigfarm-shell-v3.4.35-network-first-20261224';
+/* V3.4.36: network-first static files; old JS/CSS must not mask a deployed update. */
+const CACHE='pigfarm-shell-v3.4.36-network-first-20261224';
 importScripts('./data/f03-indexed/index.js');
 const ASSETS=[
  './index.html','./tools/f03-collector.html','./manifest.webmanifest','./favicon.ico',

@@ -1,0 +1,15 @@
+PASS baseline reproduces already signed in but shows 尚未登入, clicking login does not recover
+PASS restored existing Google identity without observer; independent of Firestore listener/persistence failure; admin can mark
+PASS popup result before observer, regular member can mark/submit for review, not admin
+PASS permission read fails: identity remains logged in, no admin/write grant, retry succeeds
+PASS guest official refresh is not misreported as session changed; no submission
+PASS mobile wizard preserves draft map coordinates when user signs in
+PASS account switch during permissions read cannot inherit previous admin status
+TOTAL 7
+PWA precache actual packages 10
+offline reload Chiayi/Pingtung/Hualien/Kinmen [
+  { source: 11, snapshot: true, features: 4 },
+  { source: 11, snapshot: true, features: 2 },
+  { source: 8, snapshot: true, features: 6 },
+  { source: 8, snapshot: true, features: 2 }
+]

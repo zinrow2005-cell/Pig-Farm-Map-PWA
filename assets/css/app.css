@@ -498,3 +498,7 @@
 .address-lookup-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:5px 0 12px;}
 .address-lookup-row button{min-height:36px;padding:7px 12px;white-space:normal;}
 .address-lookup-row small{flex:1;min-width:180px;line-height:1.55;color:var(--muted,#64748b);}
+
+/* V3.4.36: login recovery stays accessible in a farm wizard. */
+.cloud-cover.cloud-form-active:not([data-auth-state="ready"]) .cloud-dialog > .cloud-auth{display:block!important}
+#cloudWho{overflow-wrap:anywhere;line-height:1.5}#cloudWho[data-auth-state="error"]{color:#8d461c}

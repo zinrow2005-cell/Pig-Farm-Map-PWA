@@ -6,6 +6,28 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;
 const conf=root.PIG_FIREBASE_CONFIG||{};
 const configured=!!(conf.apiKey&&conf.projectId&&conf.appId&&conf.authDomain&&!String(conf.apiKey).includes('請填'));
 let auth=null,db=null,A=null,F=null,user=null,admin=false,adminReady=false,hook=null,started=false;
+// Auth identity and Firestore role are separate states. Never infer admin from Google login.
+let authKnown=false,authPhase='loading',authProblem='',roleTask=null,loginBusy=false;
+const actualUid=()=>auth?.currentUser?.uid||null;
+const readyForWrite=()=>!!(db&&user&&authKnown&&adminReady&&actualUid()===user.uid);
+function authHint(){
+ if(authPhase==='loading')return '正在恢復 Google 登入狀態，請稍候…';
+ if(authPhase==='unavailable')return 'Firebase 登入服務未就緒：'+authProblem;
+ if(!user)return '尚未登入：可以查看正式場址；修改須 Google 登入';
+ const name=user.displayName||user.email||'Google 使用者';
+ if(authPhase==='checking')return '已登入 '+name+' · 正在確認雲端權限';
+ if(authPhase==='error')return '已登入 '+name+' · 權限確認失敗：'+authProblem+'。請按「重新驗證身分」。';
+ return '已登入 '+name+(admin?' · 管理員':' · 一般使用者（須送審）');
+}
+function authUiSafe(fn){try{fn();}catch(e){console.warn('帳號畫面更新失敗，登入狀態仍保留：',e);}}
+function ensureIdentity(){
+ if(!auth||!db)return Promise.resolve(false);
+ const current=auth.currentUser;
+ if(!current&&!authKnown)return Promise.resolve(false);
+ return onUserChanged(current,true).then(()=>readyForWrite());
+}
+function authGateMessage(){return user?authHint():authPhase==='loading'?authHint():'請先 Google 登入，才能正式儲存或送審。';}
+
 let liveFarms=new Map(),proposals=[],activeFarm=null,editBaseVersion=null,unsubFarms=null,unsubProposals=null,loggedInSeq=0;
 let farmsFromCache=true,seedBusy=false,newPoint=null,newBusy=false,auditContext=null,unsubNewSubmissions=null,newSubmissions=[];
 let deletedFarmIds=new Set(),unsubDeleted=null,deleteBusy=false,editBusy=false;
@@ -26,7 +48,7 @@ let pendingRevision=0,farmsRevision=0,deletedRevision=0,refreshGeneration=0;
 let ownerSubmissionCache={new:true,edit:true},ownerSubmissionError={new:false,edit:false};
 let reviewSync={state:'idle',message:'完成審核後會檢查正式名冊、待審清單和地圖統計。',at:null};
 let reviewCommitGeneration=0;
-const sameSession=(seq,uid)=>seq===loggedInSeq && (user?.uid||null)===uid;
+const sameSession=(seq,uid)=>seq===loggedInSeq && (user?.uid||null)===uid && actualUid()===uid;
 // V3.3.67: observable, honest acknowledgements: write success != read-back verified.
 let syncEvidence={state:'idle',operation:'尚無本次操作',message:'等待正式豬場資料',writtenAt:null,serverAt:null,verifiedAt:null,code:''};
 function syncClock(date){return date?new Date(date).toLocaleString('zh-TW',{hour12:false}):'尚未確認';}
@@ -82,17 +104,23 @@ async function checkCommittedDocuments(label, checks){
  }
 }
 async function verifyLatestFarms(){
+ if(auth&&(authKnown||auth.currentUser))await ensureIdentity();
  const session=loggedInSeq,uid=user?.uid||null;
  if(!db){syncEvidenceSet('error','重新讀取','Firebase 尚未連線');return;}
  syncEvidenceSet('writing','重新讀取','正在從伺服器讀取正式豬場清單');
  try{const ok=await refresh();if(!sameSession(session,uid))return;
   if(!ok){if(syncEvidence.state==='writing')syncEvidenceSet('readError','重新讀取','資料讀取期間已收到更新，未覆蓋較新的地圖內容；請再次驗證');return;}
   if(ok){
+  if(!uid||!readyForWrite()){
+   syncEvidence.serverAt=Date.now();
+   syncEvidenceSet('refreshed','重新讀取','正式豬場及刪除紀錄已讀回；'+(!uid?(authKnown?'尚未登入，未查詢私有審核案件':'登入狀態仍在確認，未查詢私有審核案件'):'已登入但雲端權限尚未確認，未查詢審核案件'));
+   status(authHint(),!!uid);return;
+  }
   const pending=admin?await reconcilePendingFromServer():await reconcileOwnerCasesFromServer();if(admin)await loadSubmissionResolutions();if(!sameSession(session,uid))return;
   syncEvidence.serverAt=Date.now();
   if(!pending.ok){
    syncEvidenceSet('readError','重新讀取','正式豬場及刪除紀錄已讀回，但審核案件無法完整驗證；請確認權限');
-   status('正式豬場已更新，但審核案件讀取未完成：'+(pending.error||'登入狀態已變更'),true);
+   status('正式豬場已更新，但審核案件讀取未完成：'+(pending.error||(pending.stale?'本次讀取已被較新的查詢取代，請再驗證':'尚未完成雲端權限或案件驗證')),true);
   }else{
    syncEvidenceSet('refreshed','重新讀取',admin?'正式豬場、刪除紀錄及全部待審案件已從伺服器讀回':'正式豬場、刪除紀錄及我的最近申請已從伺服器讀回');
   }
@@ -338,7 +366,7 @@ function err(e){const code=String(e?.code||''); if(code.includes('permission-den
  if(code.includes('unavailable')||code.includes('network'))return '網路或 Firebase 連線暫時不可用，資料尚未送達雲端';
  return clean(e?.message||e,200);}
 function enabled(){return configured;}
-function open(){clearCloudFormDirty();const p=$('cloudPanel');if(!p)return;p.hidden=false;renderUser();renderProposals();updateLinkage();setCloudView('manage');if(!configured)status('尚未填入 Firebase Web 設定；目前仍使用本機豬場資料，沒有雲端同步',true);}
+function open(){clearCloudFormDirty();const p=$('cloudPanel');if(!p)return;p.hidden=false;if(auth&&(authKnown||auth.currentUser)&&actualUid()!==(user?.uid||null))void ensureIdentity();renderUser();renderProposals();updateLinkage();setCloudView('manage');if(!configured)status('尚未填入 Firebase Web 設定；目前仍使用本機豬場資料，沒有雲端同步',true);}
 function close(){clearCloudFormDirty();if($('cloudPanel')){$('cloudPanel').hidden=true;$('cloudPanel').classList.remove('cloud-form-active');}if($('cloudUnifiedWizard'))$('cloudUnifiedWizard').hidden=true;unifiedFlow=null;auditContext=null;}
 // Shared identity: the parcelKey is the stable link across local review,
 // farmSubmissions and farms.auditParcelKey. Point-only records retain an explicit key.
@@ -361,7 +389,7 @@ function auditSafe(a){
 }
 // Cloud audit records are not farms and must never change the 315+ formal count.
 async function publishAudit(a){
- if(!user||!db||!adminReady)return false;
+ if(!readyForWrite())return false;
  const row=auditSafe(a);if(!row)return false;
  const id='audit-'+user.uid+'-'+stableKey(row.key);
  try{await F.setDoc(F.doc(db,'sharedAudits',id),{...row,ownerUid:user.uid,updatedAt:F.serverTimestamp()});return true;}
@@ -458,15 +486,18 @@ async function importSharedAudits(){
 function renderUser(){
  const who=$('cloudWho'),sign=$('cloudSignIn'),out=$('cloudSignOut'),submit=$('cloudSubmit'),seed=$('cloudSeed');
  const label=user?(admin?'管理員':(user.displayName||user.email||'已登入')):'Google 登入';
- const quick=$('cloudLoginQuick');if(quick){quick.textContent=user?(admin?'管理員 ✓':'我的帳號 ✓'):'Google 登入';quick.title=user?`已登入：${user.email||label}，點此開啟共同編輯`:'使用 Google 帳號登入';quick.setAttribute('aria-label',quick.title);}
+ const quick=$('cloudLoginQuick');if(quick){quick.textContent=user?(readyForWrite()?(admin?'管理員 ✓':'我的帳號 ✓'):'帳號待確認'):authPhase==='loading'?'登入確認中…':'Google 登入';quick.title=authHint();quick.setAttribute('aria-label',quick.title);}
  const mobileLabel=$('mobileAuthLabel');if(mobileLabel)mobileLabel.textContent=user?(admin?'管理員':'帳號'):'登入';
- if(who)who.textContent=user?`已登入 ${user.displayName||user.email||'Google 使用者'}${admin?' · 管理者':''}`:'尚未登入：可以查看正式場址；修改須 Google 登入';
+ if(who){who.textContent=authHint();who.dataset.authState=authPhase;}
+ const panel=$('cloudPanel');if(panel)panel.dataset.authState=readyForWrite()?'ready':authPhase;
+ const retry=$('cloudAuthRetry');if(retry){retry.hidden=authPhase==='ready'||authPhase==='signedout'||authPhase==='unavailable';retry.disabled=authPhase==='checking'||loginBusy;}
+
  const deleteButton=$('cloudDelete');if(deleteButton){deleteButton.hidden=!(admin&&adminReady&&activeFarm&&liveFarms.has(activeFarm));deleteButton.disabled=deleteBusy||editBusy;}
  const approveButton=$('cloudApproveExisting');if(approveButton){approveButton.hidden=!(admin&&adminReady&&activeFarm&&liveFarms.has(activeFarm));approveButton.disabled=editBusy||!db||!user;}
  renderExistingApprovalStatus();
- const create=$('cloudNewOpen');if(create){create.hidden=!admin||!db;create.disabled=!admin||!db;}
- if(sign)sign.hidden=!!user;if(out)out.hidden=!user;
- if(submit){submit.disabled=!user||!db||!adminReady||editBusy;submit.textContent=admin?'直接儲存正式豬場':'送出資料供管理員審核';} const newSubmit=$('cloudNewSubmit');if(newSubmit){newSubmit.disabled=!user||!db||!adminReady||newBusy;newSubmit.textContent=!adminReady?'確認身分權限中…':admin?'儲存正式豬場（免審核）':'送出豬場資料供審核';}
+ const create=$('cloudNewOpen');if(create){create.hidden=!admin||!db;create.disabled=!admin||!readyForWrite();}
+ if(sign){sign.hidden=!!user;sign.disabled=loginBusy||authPhase==='loading'||authPhase==='unavailable';}if(out)out.hidden=!user;
+ if(submit){submit.disabled=!readyForWrite()||editBusy;submit.textContent=admin?'直接儲存正式豬場':'送出資料供管理員審核';} const newSubmit=$('cloudNewSubmit');if(newSubmit){newSubmit.disabled=!readyForWrite()||newBusy;newSubmit.textContent=!readyForWrite()?(user?'等待雲端權限確認':'請先 Google 登入'):admin?'儲存正式豬場（免審核）':'送出豬場資料供審核';}
  if(seed){seed.hidden=!admin||!db;seed.disabled=seedBusy;seed.textContent=seedBusy?'正在建立雲端資料…':'初始化／補齊315筆初始豬場（只新增缺漏）';}
  const first=$('cloudAdminFirstRun');if(first)first.hidden=!(admin&&db&&liveFarms.size===0&&!farmsFromCache);
 }
@@ -1380,7 +1411,7 @@ function updateDraftPoint(kind,lat,lng){
  return true;
 }
 function beginNew(lat=null,lng=null){clearCloudFormDirty();
- open();if(!db||!user||!adminReady){status('請先登入，並等待管理員身分檢查完成，再新增或送審。',true);return false;}
+ open();if(!readyForWrite()){void ensureIdentity();status(authGateMessage(),true);return false;}
  const hasCoords=lat!==null&&lng!==null;
  setCloudView('manage');
  newPoint=hasCoords?{lat:Number(lat),lng:Number(lng)}:{};
@@ -1434,7 +1465,7 @@ function renderNewSubmissionPrecheck(){
  box.innerHTML='<strong>送出前資料檢查（僅供提醒）</strong><small>'+esc(latest)+'</small>'+(warnings.length?'<ul>'+warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>名稱、鄉鎮與座標已填寫，未在目前載入的名冊發現指定重複條件。</p>')+'<small>提示依目前已載入資料計算；不代表雲端已確認無重複。正式儲存或核准仍需伺服器驗證。</small>';
 }
 async function createFarm(event){
- event.preventDefault();if(!db||!user||!adminReady){status('請等待 Google 身分及管理員權限確認完成再送出。',true);return;}
+ event.preventDefault();if(!readyForWrite()){void ensureIdentity();status(authGateMessage(),true);return;}
  if(newBusy)return;
  const name=clean($('cloudNewName').value,150),county=clean($('cloudNewCounty').value,40),town=clean($('cloudNewTown').value,40),address=clean($('cloudNewAddress').value,220);
  const latText=$('cloudNewLat').value.trim(),lngText=$('cloudNewLng').value.trim();
@@ -1567,7 +1598,7 @@ function subscribeDeleted(){
 }
 async function deleteActiveFarm(uidOverride=null){
  if(uidOverride!==null)activeFarm=uidOverride;
- if(!admin||!adminReady||!db||!user||deleteBusy||editBusy){status('只有完成身分驗證的管理員才能刪除正式豬場。',true);return false;}
+ if(!admin||!readyForWrite()||deleteBusy||editBusy){status('只有完成身分驗證的管理員才能刪除正式豬場。',true);return false;}
  const uid=activeFarm,record=liveFarms.get(uid);if(!record){status('正式紀錄不存在或已刪除，請重新同步。',true);return false;}
  if(farmsFromCache){status('目前仍是離線快取，無法安全刪除；請先同步雲端。',true);return false;}
  if(!confirm(`確定要刪除正式豬場「${record.name}」？\n這會同步移除地圖、清單和已匯入總數，不會刪除官方 F03 地塊。`))return false;
@@ -1596,7 +1627,7 @@ function syncIndicator(){renderSyncEvidence();if(!db)return;const count=liveFarm
  const waiting=pending.error?'待審讀取失敗':!pending.ready?'待審讀取中':`${pending.count} 筆待審核`;
  status(count?`${farmsFromCache?'離線快取／待確認連線':'Firestore 即時同步'} · ${count} 筆正式豬場 · ${waiting}`: '已連線至 Firebase，但資料庫尚無豬場；請先登入管理員並初始化315筆資料',!count||farmsFromCache);
 }
-async function submit(event,forceApprove=false){event.preventDefault();if(editBusy)return;if(!user||!db||!adminReady){status('請等待身分確認與 Firebase 連線完成再儲存',true);return;}
+async function submit(event,forceApprove=false){event.preventDefault();if(editBusy)return;if(!readyForWrite()){void ensureIdentity();status(authGateMessage(),true);return;}
  const current=liveFarms.get(activeFarm);if(!current){status('雲端沒有這筆豬場，請管理員先初始化資料',true);return;}
  const lat=clean($('cloudLat').value,32),lng=clean($('cloudLng').value,32);
  if(Boolean(lat)!==Boolean(lng)){status('緯度與經度需要同時填寫或同時留空',true);return;}
@@ -1671,7 +1702,7 @@ async function submit(event,forceApprove=false){event.preventDefault();if(editBu
  }}
  catch(e){syncEvidenceSet('error','修改／核定既有豬場',String(e?.message||e),String(e?.code||''));status('提交失敗：'+err(e)+'；請不要當成已成功同步。',true);}finally{editBusy=false;renderUser();}
 }
-async function review(id,approve,kind='edit'){if(kind==='new')return reviewNew(id,approve);if(!admin||!adminReady||!user||!db)return;const p=mergeProposalRows().find(x=>x.id===id&&x.kind==='edit');if(!p||p.status!=='pending')return;
+async function review(id,approve,kind='edit'){if(kind==='new')return reviewNew(id,approve);if(!admin||!readyForWrite())return;const p=mergeProposalRows().find(x=>x.id===id&&x.kind==='edit');if(!p||p.status!=='pending')return;
  if(!confirm(`確定${approve?'採納':'退回'}「${p.proposedName}」的修改嗎？`))return;
  syncEvidenceSet('writing','審核修改建議','正在提交審核結果');
  status('正在執行雲端交易與版本檢查…');
@@ -1737,7 +1768,7 @@ function approvalLockFor(p,distinct=false){
 // V3.3.93: explicit, immutable lineage review for a deleted approved farm.
 // This NEVER deletes the old tombstone or reuses the original lock.
 async function reviewReestablishment(id){
- if(!admin||!adminReady||!user||!db)return;
+ if(!admin||!readyForWrite())return;
  const p=mergeProposalRows().find(x=>x.id===id&&x.kind==='new'&&x.status==='pending');if(!p)return;
  const previousUid=clean(prompt('請輸入已刪除的原正式豬場 ID（不是名稱）：')||'',100);
  if(!previousUid)return;
@@ -1892,7 +1923,12 @@ async function unifiedDecision(decision){
   }catch(e){$('cloudWizardStatus').textContent='儲存失敗：'+err(e)+'；資料尚未建立，請重試。';}
   return;
  }
- if(!user||!db||!adminReady){$('cloudWizardStatus').textContent='請先 Google 登入，並等待身分驗證完成。未登入不能正式送審。';status('請先登入 Google 後再繼續',true);return;}
+ if(!readyForWrite()){
+  $('cloudWizardStatus').textContent=authGateMessage();
+  if(auth?.currentUser)await ensureIdentity();
+  if(unifiedFlow!==flow)return;
+  if(!readyForWrite()){$('cloudWizardStatus').textContent=authGateMessage();status(authGateMessage(),true);return;}
+ }
  $('cloudUnifiedWizard').hidden=true;
  const ok=beginAudit(flow.lat,flow.lng,decision,'',note,flow.onSaved,flow.parcelKey);
  if(!ok){$('cloudUnifiedWizard').hidden=false;return;}
@@ -1904,7 +1940,7 @@ async function unifiedDecision(decision){
 }
 function beginAudit(lat,lng,decision,linkedUid,note,onSaved,parcelKey=''){
  auditContext=null;
- if(!user||!db||!adminReady){open();status('請先 Google 登入並等待權限確認，才能填寫豬場資料。',true);return false;}
+ if(!readyForWrite()){open();void ensureIdentity();status(authGateMessage(),true);return false;}
  auditContext={decision,note,onSaved,parcelKey:clean(parcelKey,160)};
  if(linkedUid&&liveFarms.has(linkedUid)){edit(linkedUid);$('cloudLat').value=lat.toFixed(8);$('cloudLng').value=lng.toFixed(8);lookupAddress('edit');$('cloudNote').value=note||'';
   status(admin?'請核對既有豬場資料，直接儲存後套用查核結果。':'請填寫豬場資料並送審；管理員核准後才更新正式資料。');return true;}
@@ -1917,22 +1953,27 @@ function subscribeNewSubmissions(){ownerSubmissionCache.new=true;ownerSubmission
 // Keep the session on this site/device. Google still controls whether its account
 // chooser can reuse an existing browser session; the site cannot read phone accounts.
 async function signIn(){
- if(!auth||!A){status('Firebase 尚未正確設定或套件尚未載入',true);return;}
- if(auth.currentUser){open();return;}
- const btn=$('cloudSignIn');if(btn)btn.disabled=true;
- status('正在開啟 Google 帳號選擇畫面；已登入瀏覽器的帳號通常不必重新輸入密碼…');
+ if(!auth||!A){status(authHint(),true);return;}
+ if(loginBusy)return;
+ if(auth.currentUser){await ensureIdentity();if($('cloudPanel')?.hidden)open();status(authHint(),!readyForWrite());return;}
+ if(!authKnown){status(authHint(),true);return;}
+ loginBusy=true;renderUser();
+ status('正在開啟 Google 帳號選擇畫面…');
  try{
-  // Persistence is configured during Firebase startup; open popup directly
-  // from the tap handler so iPhone Safari does not block it.
   const provider=new A.GoogleAuthProvider();
   provider.setCustomParameters({prompt:'select_account'});
-  await A.signInWithPopup(auth,provider);
-  status('Google 登入成功，已設定保留此裝置的登入狀態，正在同步資料…');
+  const result=await A.signInWithPopup(auth,provider);
+  // The popup can resolve before the observer updates this workbench.
+  // Only the SDK's currentUser is authoritative; no localStorage login flag.
+  if(result?.user&&auth.currentUser?.uid===result.user.uid)await onUserChanged(auth.currentUser,true);
+  else if(auth.currentUser)await ensureIdentity();
+  status(authHint(),!readyForWrite());
  }catch(e){
-  status('登入未完成：'+err(e)+'。手機可先用 Safari／Chrome 登入 Google，再回網站選帳號；若從主畫面 PWA 開啟無法彈窗，請改用瀏覽器開啟登入。',true);
- }finally{if(btn)btn.disabled=false;}
+  if(auth.currentUser){await ensureIdentity();status(authHint(),!readyForWrite());}
+  else status('登入未完成：'+err(e)+'。手機若無法彈窗，請改用 Safari／Chrome 開啟網站。',true);
+ }finally{loginBusy=false;renderUser();}
 }
-async function signOut(){if(!auth)return;try{await A.signOut(auth);status('已登出 Google；仍可查看公開的正式豬場。');}catch(e){status(err(e),true);}}
+async function signOut(){if(!auth)return;try{await A.signOut(auth);await onUserChanged(auth.currentUser);status('已登出 Google；仍可查看公開的正式豬場。');}catch(e){status(err(e),true);}}
 // Administrator role must be confirmed by the server, not a potentially stale
 // cached admins/{uid} document. A network error leaves adminReady=false.
 async function checkAdmin(u){
@@ -1961,13 +2002,59 @@ function subscribeSuggestions(){ownerSubmissionCache.edit=true;ownerSubmissionEr
  const q=admin?F.query(F.collection(db,'suggestions'),F.orderBy('submittedAt','desc'),F.limit(50)):F.query(F.collection(db,'suggestions'),F.where('submittedBy','==',user.uid),F.limit(50));
  unsubProposals=F.onSnapshot(q,{includeMetadataChanges:true},snapshot=>{if(generation!==suggestionsGeneration||!sameSession(session,uid))return;ownerSubmissionCache.edit=!!(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites);ownerSubmissionError.edit=false;proposals=snapshot.docs.map(d=>({...d.data(),id:d.id}));renderProposals();syncIndicator();},e=>{if(generation===suggestionsGeneration&&sameSession(session,uid)){ownerSubmissionError.edit=true;renderProposals();status('修改建議即時監聽失敗：'+err(e),true);}});
 }
-async function onUserChanged(u){const seq=++loggedInSeq;reviewCommitGeneration++;reviewSyncSet('idle','完成審核後會檢查正式名冊、待審清單和地圖統計。');
- // Invalidate account-scoped asynchronous reads, never retain another account's audits.
- auditsReadGeneration++;sharedAudits=[];renderSharedAudits();
- resetLegacyEvidenceArchive();legacyLockAuditGeneration++;legacyLockAudit=null;legacyLockEligibility=null;legacyEvidenceReview=null;legacyLockReviews=new Map();legacyLockAuditError="";legacyLockAuditBusy=false;renderLegacyLockAudit();
- stopPendingSubscriptions();resolutionHistoryReadGeneration++;submissionResolutions=new Map();reestablishmentReviews=new Map();resolutionHistoryLoaded=false;resolutionsLoadError='';resolutionHistoryLimit=100;lineageHistoryLimit=100;lineageDetailGeneration++;lineageDetails=new Map();lineageLoadError='';user=u;renderResolutionHistory();renderLineageHistory();admin=false;adminReady=false;renderUser();updatePendingUi();subscribeSuggestions();subscribeNewSubmissions();if(!u){sharedAudits=[];renderSharedAudits();syncIndicator();return;}
- let value;try{value=await checkAdmin(u);}catch(e){if(seq===loggedInSeq){status('無法確認帳號權限，已暫停新增及送審：'+err(e),true);}return;}if(seq!==loggedInSeq)return;admin=value;adminReady=true;renderUser();renderLegacyLockAudit();subscribePendingCases();if(admin)loadSubmissionResolutions();syncMessage('身分已確認，正在讀取雲端查核…');subscribeSuggestions();subscribeNewSubmissions();syncIndicator();
- maybeShowAdminSetup();readSharedAudits();}
+function onUserChanged(u,retry=false){
+ // Ignore queued events from an older SDK identity; always use currentUser.
+ if(!auth)return Promise.resolve(false);
+ u=auth.currentUser;
+ const uid=u?.uid||null,previous=user?.uid||null;
+ if(!authKnown||previous!==uid){
+  const seq=++loggedInSeq;authKnown=true;user=u;admin=false;adminReady=false;roleTask=null;
+  authPhase=u?'checking':'signedout';authProblem='';
+  // Invalidate and clear every account-scoped collection BEFORE rendering anything.
+  reviewCommitGeneration++;auditsReadGeneration++;sharedAudits=[];suggestionsGeneration++;submissionsGeneration++;
+  pendingGeneration++;pendingRevision++;resolutionHistoryReadGeneration++;lineageDetailGeneration++;
+  proposals=[];newSubmissions=[];pendingNew=[];pendingEdits=[];submissionResolutions=new Map();reestablishmentReviews=new Map();lineageDetails=new Map();
+  pendingLoad={new:false,edit:false};pendingFromCache={new:true,edit:true};pendingError={new:'',edit:''};
+  ownerSubmissionCache={new:true,edit:true};ownerSubmissionError={new:false,edit:false};
+  resolutionHistoryLoaded=false;resolutionsLoadError='';lineageLoadError='';resolutionHistoryLimit=100;lineageHistoryLimit=100;
+  legacyEvidenceCloudGeneration++;legacyCloudEvidence=null;legacyCloudEvidenceBusy=false;legacyCloudEvidenceError='';
+  legacyLockAuditGeneration++;legacyLockAudit=null;legacyLockEligibility=null;legacyEvidenceReview=null;legacyLockReviews=new Map();legacyLockAuditError='';legacyLockAuditBusy=false;legacyWorklistEditContext=null;
+  for(const unsub of [unsubProposals,unsubNewSubmissions,unsubPendingNew,unsubPendingEdits])if(unsub)authUiSafe(unsub);
+  unsubProposals=unsubNewSubmissions=unsubPendingNew=unsubPendingEdits=null;
+  // A different signed-in account must explicitly select its own farm/draft.
+  // Initial login from the wizard preserves the selected point and note.
+  if(previous&&previous!==uid){
+   unifiedFlow=null;auditContext=null;activeFarm=null;editBaseVersion=null;newPoint=null;clearCloudFormDirty();
+   for(const id of ['cloudUnifiedWizard','cloudNewForm','cloudEditForm']){const n=$(id);if(n)n.hidden=true;}
+   $('cloudPanel')?.classList.remove('cloud-form-active');
+   // Clear draft inputs so no previous account's data can be accidentally submitted.
+   for(const id of ['cloudNewForm','cloudEditForm'])$(id)?.reset();
+  }
+  authUiSafe(()=>reviewSyncSet('idle','完成審核後會檢查正式名冊、待審清單和地圖統計。'));
+  for(const fn of [renderUser,renderSharedAudits,resetLegacyEvidenceArchive,renderLegacyLockAudit,renderResolutionHistory,renderLineageHistory,renderProposals,updatePendingUi])authUiSafe(fn);
+ }else if(u){user=u;}
+ if(!u){authPhase='signedout';authUiSafe(renderUser);return Promise.resolve(false);}
+ if(adminReady){authUiSafe(renderUser);return Promise.resolve(true);}
+ if(roleTask)return roleTask;
+ if(authPhase==='error'&&!retry)return Promise.resolve(false);
+ const seq=loggedInSeq;
+ authPhase='checking';authProblem='';authUiSafe(renderUser);
+ let timer;
+ const request=Promise.race([checkAdmin(u),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('伺服器權限驗證逾時')),12000);})])
+ .then(value=>{
+  if(!sameSession(seq,uid))return false;
+  admin=value===true;adminReady=true;authPhase='ready';authProblem='';
+  // Enable the correct submit controls before secondary history/listener work.
+  for(const fn of [renderUser,renderNewSubmissionPrecheck,renderLegacyLockAudit,subscribePendingCases,subscribeSuggestions,subscribeNewSubmissions,syncIndicator,maybeShowAdminSetup])authUiSafe(fn);
+  if(admin)loadSubmissionResolutions().catch(e=>console.warn('審核歷史讀取失敗',e));
+  readSharedAudits().catch(e=>console.warn('人工查核讀取失敗',e));
+  return true;
+ }).catch(e=>{
+  if(sameSession(seq,uid)){admin=false;adminReady=false;authPhase='error';authProblem=err(e);authUiSafe(renderUser);status(authHint(),true);}
+  return false;
+ }).finally(()=>{clearTimeout(timer);if(roleTask===request)roleTask=null;});
+ roleTask=request;return request;
+}
 
 async function refresh(){
  const request=++refreshGeneration,session=loggedInSeq,uid=user?.uid||null;
@@ -2028,8 +2115,12 @@ async function start(options){if(started)return;started=true;hook=options;
  $('cloudPendingShortcut')?.addEventListener('click',()=>{open();setCloudView('review');});
  $('cloudOpen')?.addEventListener('click',open);$('cloudClose')?.addEventListener('click',()=>{if(!canLeaveCloudForm())return;close();});
  bindCloudTabs();
- $('cloudLoginQuick')?.addEventListener('click',()=>{if(user)open();else if(auth)signIn();else open();});
- $('mobileAuthToggle')?.addEventListener('click',()=>{if(user)open();else if(auth)signIn();else open();});
+ const accountClick=()=>{if(auth?.currentUser){if($('cloudPanel')?.hidden)open();void ensureIdentity();}else if(authKnown&&auth)signIn();else open();};
+ $('cloudLoginQuick')?.addEventListener('click',accountClick);
+ $('mobileAuthToggle')?.addEventListener('click',accountClick);
+ $('cloudAuthRetry')?.addEventListener('click',async()=>{if(auth?.currentUser){await ensureIdentity();status(authHint(),!readyForWrite());}else if(authKnown)status(authHint(),true);else status('正在等待 Firebase 還原登入。請稍候或重新整理網站。',true);});
+ root.addEventListener('online',()=>{if(auth?.currentUser&&!readyForWrite())void ensureIdentity();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth?.currentUser&&!readyForWrite())void ensureIdentity();});
  $('cloudSignIn')?.addEventListener('click',signIn);$('cloudSignOut')?.addEventListener('click',signOut);
  $('cloudReviewSyncRetry')?.addEventListener('click',async()=>{reviewSyncSet('checking','正在重新核對雲端正式豬場與待審資料，不會再次提交審核…');await verifyLatestFarms();reviewSyncSet(['refreshed','verified'].includes(syncEvidence.state)?'ok':'partial',['refreshed','verified'].includes(syncEvidence.state)?'正式名冊及待審清單已從伺服器重新確認，地圖與統計已刷新。':'尚未能完整確認雲端資料，請檢查連線及權限，勿重複提交。');});
  $('cloudRefresh')?.addEventListener('click',verifyLatestFarms);$('cloudSyncVerify')?.addEventListener('click',verifyLatestFarms);$('cloudSeed')?.addEventListener('click',seed);
@@ -2043,8 +2134,8 @@ async function start(options){if(started)return;started=true;hook=options;
  $('cloudLng')?.addEventListener('change',()=>lookupAddress('edit'));
  $('cloudNewOpen')?.addEventListener('click',()=>beginNew());
  $('cloudLinkSearch')?.addEventListener('input',renderLinkMatches);$('cloudLinkResults')?.addEventListener('click',e=>{const b=e.target.closest('[data-link-existing]');if(b)linkExistingFromPoint(b.dataset.linkExisting);});$('cloudPickExisting')?.addEventListener('click',()=>{if(!activeFarm)return;const uid=activeFarm;close();hook?.pickExistingOnMap?.(uid);});
- $('cloudManageNew')?.addEventListener('click',()=>{setCloudView('manage');beginNew();});
- $('cloudManageExisting')?.addEventListener('click',()=>{if(!user||!adminReady){status('請先完成 Google 登入及身分驗證，才能編輯正式場址。',true);return;}setCloudView('manage');auditContext=null;$('cloudNewForm').hidden=false;$('cloudEditForm').hidden=true;$('cloudPanel').classList.add('cloud-form-active');$('cloudNewLat').value='';$('cloudNewLng').value='';$('cloudLinkSearch').focus();renderLinkMatches();status('搜尋現有豬場後選取，將沿用原紀錄 ID，不會新增第二筆。');});
+ $('cloudManageNew')?.addEventListener('click',async()=>{if(auth?.currentUser&&!readyForWrite())await ensureIdentity();setCloudView('manage');beginNew();});
+ $('cloudManageExisting')?.addEventListener('click',async()=>{if(auth?.currentUser&&!readyForWrite())await ensureIdentity();if(!readyForWrite()){status(authGateMessage(),true);return;}setCloudView('manage');auditContext=null;$('cloudNewForm').hidden=false;$('cloudEditForm').hidden=true;$('cloudPanel').classList.add('cloud-form-active');$('cloudNewLat').value='';$('cloudNewLng').value='';$('cloudLinkSearch').focus();renderLinkMatches();status('搜尋現有豬場後選取，將沿用原紀錄 ID，不會新增第二筆。');});
  $('cloudManagePending')?.addEventListener('click',()=>{setCloudView('review');status(user?'已切換至待審核定。沒有紀錄時代表目前帳號沒有可查看的案件。':'請先 Google 登入，才能查看待審案件。',!user);});
  $('cloudSyncRefresh')?.addEventListener('click',()=>{setCloudView('sync');syncMessage('正在讀取雲端查核…');readSharedAudits();});
  $('cloudSyncUpload')?.addEventListener('click',()=>{setCloudView('sync');uploadLocalAudits();});
@@ -2152,20 +2243,24 @@ async function start(options){if(started)return;started=true;hook=options;
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cloudPanel').hidden){if(!canLeaveCloudForm())return;close();}});
  const seedButton=$('cloudSeed');if(seedButton){const details=document.createElement('details');details.className='cloud-advanced';details.innerHTML='<summary>進階管理：初始化名冊（一般操作不需要）</summary><p>僅限雲端資料庫確實缺少初始名冊時使用，切勿反覆初始化。</p>';seedButton.parentNode?.append(details);details.append(seedButton);}
- if(!configured){status('尚未設定 Google Firebase：此版本目前仍是本機模式，沒有多人同步',true);renderUser();return;}
- if(location.protocol==='file:'){status('請透過 HTTPS GitHub Pages 開啟網站，才能使用 Firebase；直接開啟本機 HTML 無法驗收登入。',true);return;}
- status('載入 Google Firebase 並建立 Firestore 連線…');
+ if(!configured){authPhase='unavailable';authProblem='尚未設定 Google Firebase';status(authHint(),true);renderUser();return;}
+ if(location.protocol==='file:'){authPhase='unavailable';authProblem='請從 HTTPS GitHub Pages 開啟網站';status(authHint(),true);renderUser();return;}
+ renderUser();status('載入 Google Firebase 並建立 Firestore 連線…');
  try{
  const sdk='https://www.gstatic.com/firebasejs/12.19.0/';
  const [app,authLib,firestore]=await Promise.all([import(sdk+'firebase-app.js'),import(sdk+'firebase-auth.js'),import(sdk+'firebase-firestore.js')]);
  A=authLib;F=firestore;
  const application=app.initializeApp(conf,'pig-farm-map');auth=A.getAuth(application);db=F.getFirestore(application);
- // Best-effort persistence: keep observing auth even on private/restricted browsers.
- try{await A.setPersistence(auth,A.browserLocalPersistence);}catch(e){status('此瀏覽器可能無法永久保存登入狀態：'+err(e),true);}
- subscribeDeleted();subscribeFarms();A.onAuthStateChanged(auth,u=>{onUserChanged(u).catch(e=>status(err(e),true));},e=>status('Firebase Authentication 發生問題：'+err(e),true));
- }catch(e){status('Firebase 啟動失敗：'+err(e)+'。沒有啟用共用同步。',true);}
+ // The login observer must not depend on persistence or other Firestore listeners.
+ A.onAuthStateChanged(auth,u=>{onUserChanged(u).catch(e=>status(err(e),true));},e=>{authPhase='unavailable';authProblem=err(e);adminReady=false;admin=false;renderUser();status(authHint(),true);});
+ // Recover an already-established SDK session even if the observer is delayed.
+ if(auth.currentUser)void onUserChanged(auth.currentUser);
+ if(typeof auth.authStateReady==='function')auth.authStateReady().then(()=>{if(!authKnown||actualUid()!==(user?.uid||null))return onUserChanged(auth.currentUser);}).catch(e=>console.warn('登入還原狀態讀取失敗',e));
+ authUiSafe(subscribeDeleted);authUiSafe(subscribeFarms);
+ try{await A.setPersistence(auth,A.browserLocalPersistence);}catch(e){console.warn('此瀏覽器可能無法永久保存登入狀態',e);}
+ }catch(e){authPhase='unavailable';authProblem=err(e);admin=false;adminReady=false;renderUser();status(authHint(),true);}
 }
 root.PigCommunity={get enabled(){return enabled();},get connected(){return !!db;},publishAudit,start,open,edit,beginNew,beginAudit,beginUnified,editAt,updateDraftPoint,pull:refresh,
- deletionInfo(uid){return {isCloud:liveFarms.has(uid),canDelete:!!(user&&admin&&adminReady&&db&&liveFarms.has(uid))};},
+ deletionInfo(uid){return {isCloud:liveFarms.has(uid),canDelete:!!(admin&&readyForWrite()&&liveFarms.has(uid))};},
  deleteFarm(uid){return deleteActiveFarm(uid);}};
 })(window);
