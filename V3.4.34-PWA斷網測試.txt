@@ -1,0 +1,7 @@
+PWA precache actual PBF 200
+offline reload Chiayi/Pingtung/Hualien/Kinmen [
+  { source: 11, snapshot: true, features: 4 },
+  { source: 11, snapshot: true, features: 2 },
+  { source: 8, snapshot: true, features: 6 },
+  { source: 8, snapshot: true, features: 2 }
+]

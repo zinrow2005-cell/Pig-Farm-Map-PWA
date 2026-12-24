@@ -1,0 +1,22 @@
+official PBF sample replay [{"name":"嘉義","z":12,"source":11,"quality":"approximate","count":2,"pixels":3538},{"name":"彰化","z":12,"source":11,"quality":"approximate","count":1,"pixels":3007},{"name":"臺南","z":12,"source":11,"quality":"approximate","count":1,"pixels":6579},{"name":"屏東","z":12,"source":11,"quality":"approximate","count":2,"pixels":5697},{"name":"高雄","z":12,"source":12,"quality":"native","count":1,"pixels":4960},{"name":"澎湖","z":12,"source":10,"quality":"approximate","count":0,"pixels":0},{"name":"無樣本","z":12,"source":12,"quality":"unresolved","count":0,"pixels":0}]
+Z12 雲林／嘉義交界 {"sides":[{"approx":18,"local":16,"mixed":13,"chiayi":5,"px":512},{"approx":18,"local":16,"mixed":13,"chiayi":5,"px":512}],"same":18,"badges":["F03 Z12 · 雲林／離線 10 格 · 參考 Z11/10 12 格 · 待確認 4 格","F03 Z12 · 雲林／離線 10 格 · 參考 Z11/10 12 格 · 待確認 4 格"],"count":"315"}
+嘉義 Z14 {"sides":[{"approx":16,"local":0,"mixed":0,"chiayi":15,"px":512},{"approx":16,"local":0,"mixed":0,"chiayi":15,"px":512}],"same":16,"badges":["F03 Z14 · 參考 Z11 16 格 · 參考非精確","F03 Z14 · 參考 Z11 16 格 · 參考非精確"],"count":"315"}
+viewport 390 844 {
+  width: 390,
+  scroll: 390,
+  map: 786,
+  badge: 'F03 Z14 · 參考 Z11 8 格 · 參考非精確'
+}
+viewport 820 1180 {
+  width: 820,
+  scroll: 820,
+  map: 1122,
+  badge: 'F03 Z14 · 參考 Z11 12 格 · 參考非精確'
+}
+viewport 1180 820 {
+  width: 1180,
+  scroll: 1180,
+  map: 766,
+  badge: 'F03 Z14 · 參考 Z11 12 格 · 參考非精確'
+}
+page errors []

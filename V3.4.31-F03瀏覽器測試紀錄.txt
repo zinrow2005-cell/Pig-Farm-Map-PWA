@@ -1,0 +1,45 @@
+official sample decode [
+  { z: 8, quality: 'approximate', features: 7 },
+  { z: 12, quality: 'native', features: 1 },
+  { z: 12, quality: 'unresolved', features: 0 }
+]
+Beigang/Xingang zoom14 {
+  sides: [
+    {
+      count: 20,
+      local: 10,
+      approx: 0,
+      missing: 20,
+      px: 512,
+      css: 256,
+      visible: 10,
+      zIndex: '420'
+    },
+    {
+      count: 20,
+      local: 10,
+      approx: 0,
+      missing: 20,
+      px: 512,
+      css: 256,
+      visible: 10,
+      zIndex: '420'
+    }
+  ],
+  same: 10,
+  badges: [
+    'F03 Z14 · 雲林／離線 10 格 · 待確認 20 格',
+    'F03 Z14 · 雲林／離線 10 格 · 待確認 20 格'
+  ],
+  count: '315'
+}
+detail no low-zoom approximate tiles
+mobile {
+  width: 390,
+  scroll: 390,
+  labels: [
+    [ 'block', 'F03 Z14 · 待確認 8 格' ],
+    [ 'block', 'F03 Z14 · 待確認 8 格' ]
+  ]
+}
+errors []

@@ -1,0 +1,74 @@
+desktop {
+  map: [ 315, 54, 1051, 714 ],
+  toolbar: [ 323, 62, 1035, 48 ],
+  sidebar: [ 0, 54, 310, 714 ],
+  header: [ 0, 0, 1366, 54 ],
+  source: 'online',
+  scroll: 1366,
+  width: 1366,
+  count: '315'
+}
+111→112 source remains online
+real gzip samples browser decoded [
+  [ 4, 8, 213, 110, 'approximate', 7 ],
+  [ 4, 12, 3416, 1781, 'native', 1 ],
+  [ 4, 12, 3419, 1767, 'approximate', 1 ]
+]
+viewport 390 844 {
+  map: [ 0, 0, 390, 786 ],
+  toolbar: [ 0, 0, 0, 0 ],
+  sidebar: [ 0, 810, 390, 591 ],
+  header: [ 0, 0, 0, 0 ],
+  source: 'builtin',
+  scroll: 390,
+  width: 390,
+  count: '315'
+}
+viewport 844 390 {
+  map: [ 0, 0, 844, 332 ],
+  toolbar: [ 0, 0, 0, 0 ],
+  sidebar: [ 0, 353, 844, 273 ],
+  header: [ 0, 0, 0, 0 ],
+  source: 'builtin',
+  scroll: 844,
+  width: 844,
+  count: '315'
+}
+viewport 820 1180 {
+  map: [ 0, 0, 820, 1122 ],
+  toolbar: [ 0, 0, 0, 0 ],
+  sidebar: [ 0, 1146, 820, 620 ],
+  header: [ 0, 0, 0, 0 ],
+  source: 'builtin',
+  scroll: 820,
+  width: 820,
+  count: '315'
+}
+viewport 1180 820 {
+  map: [ 335, 54, 845, 766 ],
+  toolbar: [ 343, 62, 829, 83 ],
+  sidebar: [ 0, 54, 330, 766 ],
+  header: [ 0, 0, 1180, 54 ],
+  source: 'builtin',
+  scroll: 1180,
+  width: 1180,
+  count: '315'
+}
+viewport 1025 768 {
+  map: [ 335, 54, 690, 714 ],
+  toolbar: [ 343, 62, 674, 83 ],
+  sidebar: [ 0, 54, 330, 714 ],
+  header: [ 0, 0, 1025, 54 ],
+  source: 'builtin',
+  scroll: 1025,
+  width: 1025,
+  count: '315'
+}
+settings persisted
+PWA {
+  caches: [ 'pigfarm-shell-v3.4.30-network-first-20261224' ],
+  controller: true
+}
+collector correctly refuses unavailable service
+offline home + Leaflet + seed load pass
+uncaught errors []

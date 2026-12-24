@@ -27,7 +27,23 @@
  function togglePanel(which){if(!mobile())return;const panel=$(which);if(!panel)return;const opening=panel.hidden;closeDrawer();closeActions();closePanels();if(opening){panel.hidden=false;const trigger=panelButtonIds[panelIds.indexOf(which)];$(trigger)?.setAttribute('aria-expanded','true');if(which==='mobileSearchPanel')setTimeout(()=>$('mobileSearchInput')?.focus(),0);if(which==='mobileLayersPanel')syncLayerButtons();}}
  function setFocus(active){if(!mobile())active=false;document.body.classList.toggle('pig-mobile-focus',active);$('mobileImmersiveToggle')?.setAttribute('aria-pressed',String(active));const bar=$('mobileFocusBar');if(bar)bar.hidden=!active;if(active){closeDrawer();closeActions();closePanels();}invalidate();}
  function syncLayerButtons(){document.querySelectorAll('[data-mobile-layer-view]').forEach(b=>b.classList.toggle('is-active',$('mode'+({both:'Both',survey:'Survey',aerial:'Aerial'}[b.dataset.mobileLayerView]))?.classList.contains('active')||false));}
- function mountLayerSettings(){const dest=$('mobileLayerSettings');const src=document.querySelector('.layer-controls');if(!src||!dest)return;const ids=['showF03','showFarmNames','showAuditAreas'];ids.forEach(id=>{const original=$(id);if(!original||!original.closest('label'))return;const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.checked=original.checked;box.setAttribute('aria-label',original.closest('label').textContent.trim()||id);box.addEventListener('change',()=>{original.checked=box.checked;original.dispatchEvent(new Event('change',{bubbles:true}));});original.addEventListener('change',()=>{box.checked=original.checked;});label.append(box,document.createTextNode(original.closest('label').textContent.trim()));dest.appendChild(label);});}
+ function mountLayerSettings(){const dest=$('mobileLayerSettings');const src=document.querySelector('.layer-controls');if(!src||!dest)return;const ids=['showF03','showFarmNames','showAuditAreas','f03SnapshotFirst'];ids.forEach(id=>{const original=$(id);if(!original||!original.closest('label'))return;const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';box.dataset.mobileLayerCheck=id;box.checked=original.checked;box.setAttribute('aria-label',original.closest('label').textContent.trim()||id);box.addEventListener('change',()=>{original.checked=box.checked;original.dispatchEvent(new Event('change',{bubbles:true}));});original.addEventListener('change',()=>{box.checked=original.checked;});label.append(box,document.createTextNode(original.closest('label').textContent.trim()));dest.appendChild(label);});}
+ function mountMobileLayerValues(){
+  const dest=$('mobileLayerSettings');if(!dest)return;
+  const controls=[['f03Year','盤查年度'],['f03Source','F03 圖資來源'],['opacity','色塊透明度']];
+  for(const [id,title] of controls){const original=$(id);if(!original)continue;
+   const label=document.createElement('label');label.className='mobile-layer-value';const span=document.createElement('span');span.textContent=title;
+   const copy=original.cloneNode(true);copy.removeAttribute('id');copy.setAttribute('aria-label',title);copy.dataset.mobileLayerInput=id;copy.value=original.value;
+   const sync=()=>{copy.value=original.value;if(id==='opacity')span.textContent=title+' '+copy.value+'%';};
+   for(const ev of ['input','change']){copy.addEventListener(ev,()=>{original.value=copy.value;original.dispatchEvent(new Event(ev,{bubbles:true}));sync()});original.addEventListener(ev,sync)}
+   label.append(span,copy);dest.append(label);sync();
+  }
+  const overview=document.createElement('button');overview.type='button';overview.textContent='◎ 全臺線上概覽';overview.onclick=()=>{clickOriginal('goTaiwan');closePanels()};dest.append(overview);
+  const refresh=document.createElement('button');refresh.type='button';refresh.textContent='↻ 重載 F03 色塊';refresh.onclick=()=>clickOriginal('f03Reload');dest.append(refresh);
+  const county=document.createElement('button');county.type='button';county.textContent='全臺 F03 縣市資料庫';county.onclick=()=>{closePanels();clickOriginal('countyF03Open')};dest.append(county);
+  const status=document.createElement('small');status.className='mobile-layer-status';const original=$('f03QuickStatus');const update=()=>status.textContent=original?.textContent||'';if(original)new MutationObserver(update).observe(original,{childList:true,subtree:true,characterData:true});update();dest.append(status);
+  const panel=$('mobileLayersPanel');if(panel)new MutationObserver(()=>{if(!panel.hidden){for(const checkbox of dest.querySelectorAll('[data-mobile-layer-check]'))checkbox.checked=$(checkbox.dataset.mobileLayerCheck).checked;for(const copy of dest.querySelectorAll('[data-mobile-layer-input]')){copy.value=$(copy.dataset.mobileLayerInput).value;if(copy.dataset.mobileLayerInput==='opacity')copy.previousElementSibling.textContent='色塊透明度 '+copy.value+'%'}}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+ }
  function mountStats(){const dest=$('mobileStatsLinks');if(!dest)return;document.querySelectorAll('.metrics .metric-link').forEach(original=>{const b=document.createElement('button');b.type='button';const label=original.querySelector('span')?.textContent||'統計';const num=original.querySelector('b');b.append(document.createTextNode(label+' '));const n=document.createElement('b');n.textContent=num?.textContent||'—';b.appendChild(n);if(num)new MutationObserver(()=>{n.textContent=num.textContent;}).observe(num,{subtree:true,childList:true,characterData:true});b.addEventListener('click',()=>{closePanels();original.click();});dest.appendChild(b);});}
  // V3.4.19: 只暫時隱藏表單 DOM，不呼叫 close()，所以保留欄位、驗證與 map center。
  let peekKind=null,peekPreviousFocus=false,peekScrollTop=0,choosingPoint=false,candidatePoint=null,originalCamera=null;
@@ -178,7 +194,7 @@
  $('mobileFocusLayers')?.addEventListener('click',()=>togglePanel('mobileLayersPanel'));
  [['mobileSearchClose','mobileSearchPanel'],['mobileStatsClose','mobileStatsPanel'],['mobileLayersClose','mobileLayersPanel']].forEach(([id])=>$(id)?.addEventListener('click',closePanels));
   document.querySelectorAll('[data-mobile-layer-view]').forEach(b=>b.addEventListener('click',()=>{clickOriginal('mode'+({both:'Both',survey:'Survey',aerial:'Aerial'}[b.dataset.mobileLayerView]));syncLayerButtons();}));
- mountStats();mountLayerSettings();syncLayerButtons();
+ mountStats();mountLayerSettings();mountMobileLayerValues();syncLayerButtons();
  const photoLabels=$('photoPlaceLabels');
  photoLabels?.addEventListener('change',()=>window.PigPhotoPlaceLabels?.set?.(photoLabels.checked));
  $('mobileFarmsOpen')?.addEventListener('click',()=>document.body.classList.contains('pig-drawer-open')?closeDrawer():openDrawer());

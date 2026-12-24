@@ -88,17 +88,18 @@ window.F03Local = (() => {
   function lat(y){return Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI;}
   return [lng(coords.x),lat(coords.y+1),lng(coords.x+1),lat(coords.y)];
  }
- function render(canvas,coords,year,mode='offline'){const dataset=getForMode(year,mode);if(!dataset)return 0;
+ function render(canvas,coords,year,mode='offline'){return renderDataset(canvas,coords,getForMode(year,mode));}
+ function renderDataset(canvas,coords,dataset){if(!dataset)return 0;
   const ctx=canvas.getContext('2d'),sz=canvas.width,b=tileExtent(coords),items=candidatesForBounds(dataset,b);
   if(items.length>8000)throw Error('單格地塊超過 8,000 個，請放大再檢視，未略過任何地塊');
   const n=2**coords.z;
-  ctx.save();ctx.beginPath();ctx.rect(0,0,sz,sz);ctx.clip();ctx.fillStyle='rgba(245,145,34,.82)';ctx.strokeStyle='rgba(175,83,19,.90)';ctx.lineWidth=.85;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,sz,sz);ctx.clip();ctx.fillStyle='#f59122';ctx.strokeStyle='#ad5313';ctx.lineWidth=.85*sz/256;
   for(const f of items){ctx.beginPath();for(const ring of f.rings){for(let k=0;k<ring.length;k++){
    const lng=ring[k][0],lat=Math.max(-85.05112,Math.min(85.05112,ring[k][1]));
    const x=((lng+180)/360*n-coords.x)*sz;
    const y=((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n-coords.y)*sz;
    if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }ctx.closePath();}ctx.fill('evenodd');ctx.stroke();}
+  }ctx.closePath();}ctx.fill('evenodd');if(coords.z>=12)ctx.stroke();}
   ctx.restore();return items.length;
  }
  function openDb(){if(dbPromise)return dbPromise;if(typeof indexedDB==='undefined')return Promise.reject(Error('瀏覽器不支援 IndexedDB'));
@@ -122,7 +123,7 @@ window.F03Local = (() => {
  async function forget(year){const db=await openDb();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(year);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('移除失敗'));tx.onabort=()=>reject(tx.error||Error('移除取消'));});
   datasets.delete(year);META.delete(year);
  }
- return {prepare,activate,get,meta,at,inside,render,tileExtent,candidatesForBounds,openDb,restore,persist,forget,MAX_BYTES,loadPackaged,getPackaged,getForMode};
+ return {prepare,activate,get,meta,at,inside,render,renderDataset,tileExtent,candidatesForBounds,openDb,restore,persist,forget,MAX_BYTES,loadPackaged,getPackaged,getForMode};
 })();
 
 /* PKG87 資料原樣保留：315筆（包含尚未核定者） */

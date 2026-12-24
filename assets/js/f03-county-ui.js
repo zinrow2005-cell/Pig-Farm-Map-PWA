@@ -1,0 +1,21 @@
+(()=>{'use strict';
+const $=id=>document.getElementById(id),dlg=$('countyF03Dialog'),year=$('countyF03Year'),county=$('countyF03Name'),grid=$('countyF03Grid'),msg=$('countyF03Message');
+let busy=false,rows=[],seq=0;
+for(const c of F03County.counties)county.add(new Option(c,c));
+function note(t,error=false){msg.textContent=t;msg.classList.toggle('error',error);}
+function selection(){return {year:Number(year.value),county:county.value};}
+function controls(){const m=rows.find(x=>x.county===county.value);for(const x of ['countyF03Acquire','countyF03Import','countyF03Close','countyF03Confirm'])$(x).disabled=busy;for(const x of ['countyF03Export','countyF03Delete'])$(x).disabled=busy||!m;year.disabled=county.disabled=busy;grid.querySelectorAll('button').forEach(b=>{b.disabled=busy;b.setAttribute('aria-pressed',String(b.dataset.county===county.value));});}
+async function refresh(){const n=++seq,y=Number(year.value);try{const a=await F03County.list(y);if(n!==seq)return;rows=a;grid.replaceChildren();const built=y===4&&!!F03Local.getPackaged(4);let count=rows.length+(built&&!rows.some(r=>r.county==='雲林縣')?1:0);const stats=window.F03IndexedData?.stats||{};const leaf=stats[y+'-leaf']||0,branch=stats[y+'-branch']||0;const snap=$('countyF03SnapshotInfo');if(snap)snap.textContent='官方索引參考快照：'+(leaf+branch)+' 張已內建（'+leaf+' 個終端圖磚）。與下列縣市原始面進度分開，不等於全縣精確輪廓。';$('countyF03Summary').textContent='已有輪廓 '+count+' / 22 縣市 · 本機下載校驗 '+rows.filter(r=>r.kind==='online').length+' 縣 · 未取得 '+(22-count)+' 縣市（不代表無畜牧用地）';
+for(const c of F03County.counties){const m=rows.find(r=>r.county===c),isBuilt=built&&c==='雲林縣';const b=document.createElement('button'),title=document.createElement('strong'),sub=document.createElement('small');b.type='button';b.dataset.county=c;title.textContent=c;sub.textContent=m?(m.kind==='online'?'官方下載 '+m.count.toLocaleString()+' 面':'匯入 '+m.count.toLocaleString()+' 面 · 待核完整性'):isBuilt?'內建 3,593 面':'尚未取得原始面';if(m||isBuilt)b.className='present';b.append(title,sub);b.onclick=()=>{county.value=c;controls();note(c+'：'+sub.textContent);};grid.append(b);}
+controls();}catch(e){note('縣市資料庫讀取失敗：'+e.message,true);}}
+$('countyF03Open').onclick=()=>{year.value=String(window.PigCountyMapYear?.()||4);county.value='嘉義縣';$('countyF03Confirm').checked=false;note('選擇縣市後可下載或匯入。官方服務失敗時保留既有檔案。');dlg.showModal();refresh();};
+$('countyF03Close').onclick=()=>dlg.close();dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+year.onchange=()=>{$('countyF03Confirm').checked=false;refresh();};county.onchange=()=>{controls();$('countyF03Confirm').checked=false;};
+async function operation(fn){if(busy)return;busy=true;controls();try{await fn();await refresh();}catch(e){note('未完成：'+e.message+'。既有圖資不會因下載失敗而清空。',true);}finally{busy=false;controls();}}
+function replaceOK(){return !rows.some(r=>r.county===county.value)||confirm('以新驗證成功的檔案取代此縣市原有資料？建議先匯出備份。');}
+$('countyF03Acquire').onclick=()=>{if(!replaceOK())return;const s=selection();operation(async()=>{const m=await F03County.acquire(s.year,s.county,t=>note(s.county+'：'+t));note(m.county+' 已保存 '+m.count+' 個多邊形；官方下載清單校驗完成。');await window.PigCountyRefresh?.(s.year);});};
+$('countyF03Import').onclick=()=>{if(!$('countyF03Confirm').checked){note('請先確認檔案年度、F03 分類與使用權。',true);return;}if(replaceOK())$('countyF03File').click();};
+$('countyF03File').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const s=selection();operation(async()=>{if(f.size>F03Local.MAX_BYTES)throw Error('檔案超過60MB');const m=await F03County.put(s.year,s.county,await f.text());note(m.county+' 已匯入 '+m.count+' 個多邊形。縣市完整性尚未經官方連線查核。');await window.PigCountyRefresh?.(s.year);});};
+$('countyF03Export').onclick=()=>{const s=selection();operation(async()=>{const text=await F03County.exportText(s.year,s.county);if(!text)throw Error('未找到資料');const u=URL.createObjectURL(new Blob([text],{type:'application/geo+json'})),a=document.createElement('a');a.href=u;a.download='F03_'+F03County.roc(s.year)+'_'+s.county+'.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);note('已產生本機備份下載。');});};
+$('countyF03Delete').onclick=()=>{const s=selection();if(!confirm('移除 '+s.county+' 本機縣市檔？不影響豬場資料及內建雲林。'))return;operation(async()=>{await F03County.remove(s.year,s.county);await window.PigCountyRefresh?.(s.year);note(s.county+' 本機檔已移除。');});};
+})();

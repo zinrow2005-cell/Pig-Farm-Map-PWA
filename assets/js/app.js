@@ -11,11 +11,67 @@
  // Official service lists Max LOD 12; overzoom child tiles must reuse their z12 parent.
  function sourceTile(coords){const z=Math.min(coords.z,MAX_NATIVE_ZOOM),factor=Math.pow(2,coords.z-z);return {z,x:Math.floor(coords.x/factor),y:Math.floor(coords.y/factor),factor,dx:coords.x%factor,dy:coords.y%factor};}
  const sourceCache=new Map();const missingSourceCache=new Map();const MAX_CACHE=192;
+ // Official indexedVector quadtree (NW, NE, SW, SE). A leaf is the service's intended
+ // source tile even if the display zoom is higher. 0 means index has no tile, not
+ // proof that the land is unused. Missing/unknown subtrees are never treated as empty.
+ function indexedSource(year,coords){
+  const tree=globalThis.F03IndexedData?.indexes?.[year];
+  const zTarget=Math.min(coords.z,MAX_NATIVE_ZOOM);
+  if(!tree||!Number.isInteger(coords.z)||coords.z<0||coords.z>26)return null;
+  const side=2**coords.z;
+  if(coords.x<0||coords.x>=side||coords.y<0||coords.y>=side)return null;
+  let node=tree,z=0,x=0,y=0;
+  for(;;){
+   const factor=2**(coords.z-z),source={z,x,y,factor,dx:coords.x-x*factor,dy:coords.y-y*factor};
+   if(node===0)return {kind:'empty',source};
+   if(node===1)return {kind:'leaf',source};
+   if(!Array.isArray(node)||node.length!==4)return null;
+   if(z===zTarget)return {kind:'branch',source};
+   const f=2**(coords.z-z-1),nx=Math.floor(coords.x/f),ny=Math.floor(coords.y/f),i=(ny-2*y)*2+(nx-2*x);
+   if(i<0||i>3)return null;node=node[i];x=nx;y=ny;z++;
+  }
+ }
+ let snapshotFirst=true;try{snapshotFirst=localStorage.getItem('pig-f03-snapshot-first')!=='0';}catch{}
+ function setSnapshotFirst(v){snapshotFirst=!!v;try{localStorage.setItem('pig-f03-snapshot-first',snapshotFirst?'1':'0');}catch{}clearSourceCache();}
+ function snapshotStatus(){return {first:snapshotFirst,count:Object.keys(globalThis.F03IndexedData?.files||{}).length};}
+ // Binary regional packages are immutable by content-hash name. Deduplicate concurrent
+ // requests from both maps; keep a bounded LRU of only successfully loaded packages.
+ const packCache=new Map(),PACK_CACHE_LIMIT=6;
+ function getSnapshotPack(path){
+  const spec=globalThis.F03IndexedData?.packs?.[path];if(!spec)return Promise.resolve(null);
+  const hit=packCache.get(path);if(hit){packCache.delete(path);packCache.set(path,hit);return hit;}
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  const promise=(async()=>{try{
+   const response=await fetch('./data/f03-indexed/'+path,{signal:controller.signal,cache:'default'});
+   if(!response.ok)return null;const buf=await response.arrayBuffer();
+   if(buf.byteLength!==spec.bytes)return null;
+   return buf;
+  }catch{return null;}finally{clearTimeout(timer);}})();
+  packCache.set(path,promise);
+  promise.then(buf=>{
+   if(!buf && packCache.get(path)===promise)packCache.delete(path);
+  });
+  while(packCache.size>PACK_CACHE_LIMIT)packCache.delete(packCache.keys().next().value);
+  return promise;
+ }
+ async function snapshotTile(year,z,x,y){
+  const entry=globalThis.F03IndexedData?.files?.[[year,z,x,y].join('/')];
+  if(!entry)return null;
+  try{
+   const source=await getSnapshotPack(entry.pack);
+   if(!source||!Number.isSafeInteger(entry.offset)||!Number.isSafeInteger(entry.bytes)||entry.offset<0||entry.bytes<0||entry.offset+entry.bytes>source.byteLength)return null;
+   const buf=source.slice(entry.offset,entry.offset+entry.bytes);
+   if(globalThis.crypto?.subtle&&entry.sha256){const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));if(Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('')!==entry.sha256){packCache.delete(entry.pack);return null;}}
+   const layers=parseTile(buf,LAYERS[year]);if(!layers.length&&entry.hasLayer)return null;
+   layers.f03Snapshot=true;return layers;
+  }catch{return null;}
+ }
+
  // ArcGIS REST original polygon query. Optional supplement to missing 404 Z12 MVT tiles.
  // HTTP 403/CORS/error NEVER means the terrain is empty; fallback remains provisional.
  const F03_POLYGON_REST='https://gis.forest.gov.tw/arcgis/rest/services/BA/BA_%E8%BE%B2%E6%A5%AD%E5%8F%8A%E8%BE%B2%E5%9C%B0%E8%B3%87%E6%BA%90%E7%9B%A4%E6%9F%A5%E5%9C%96%E8%B3%87/MapServer';
  const originalCache=new Map(),ORIGINAL_MAX_CACHE=128;
- let originalActive=0;const originalQueue=[];const originalMetrics={success:0,empty:0,failed:0};
+ let originalActive=0,originalUnavailableUntil=0;const originalQueue=[];const originalMetrics={success:0,empty:0,failed:0};
  function runOriginalQueued(fn){return new Promise((resolve,reject)=>{originalQueue.push({fn,resolve,reject});pumpOriginal();});}
  function pumpOriginal(){while(originalActive<4&&originalQueue.length){const q=originalQueue.shift();originalActive++;Promise.resolve().then(q.fn).then(q.resolve,q.reject).finally(()=>{originalActive--;pumpOriginal();});}}
  function originalTileBounds(z,x,y){
@@ -35,6 +91,7 @@
   return result.length?{objectId,rings:result}:null;
  }
  async function requestOriginalTile(year,z,x,y){
+  if(Date.now()<originalUnavailableUntil)throw Error('官方原始面服務暫不可用，使用低倍率向量備援');
   const b=originalTileBounds(z,x,y),all=[],seen=new Set(),pageSize=500;
   for(let page=0;page<6;page++){
    const p=new URLSearchParams({f:'json',where:'1=1',geometry:[b.xmin,b.ymin,b.xmax,b.ymax].join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'OBJECTID',returnGeometry:'true',outSR:'4326',geometryPrecision:'7',resultOffset:String(page*pageSize),resultRecordCount:String(pageSize),orderByFields:'OBJECTID'});
@@ -42,7 +99,7 @@
    let data;
    try{
     const response=await fetch(F03_POLYGON_REST+'/'+year+'/query?'+p,{signal:controller.signal,mode:'cors',cache:'default'});
-    if(!response.ok){const e=Error('官方原始面 HTTP '+response.status);e.status=response.status;throw e;}
+    if(!response.ok){if([403,429,500,502,503,504].includes(response.status))originalUnavailableUntil=Date.now()+60000;const e=Error('官方原始面 HTTP '+response.status);e.status=response.status;throw e;}
     data=await response.json();
    }finally{clearTimeout(timer);}
    if(data?.error)throw Error('ArcGIS 原始面查詢：'+String(data.error.message||data.error.code||'查詢失敗'));
@@ -68,7 +125,7 @@
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas context unavailable');
   const side=canvas.width,z=coords.z,n=2**z;
   ctx.save();ctx.clearRect(0,0,side,side);ctx.beginPath();ctx.rect(0,0,side,side);ctx.clip();
-  ctx.fillStyle='rgba(245,145,34,0.84)';ctx.strokeStyle='rgba(169,78,16,0.9)';ctx.lineWidth=1.1;
+  ctx.fillStyle='#f59122';ctx.strokeStyle='#ad5313';ctx.lineWidth=.85*side/256;
   let total=0;
   for(const f of features){ctx.beginPath();let hasPath=false;
    for(const ring of f.rings){if(ring.length<3)continue;
@@ -90,7 +147,7 @@
 
  // A temporary network problem must not silently create an empty tile.
  // Retry transient responses before recording a genuine tile failure.
- function clearSourceCache(){sourceCache.clear();missingSourceCache.clear();originalCache.clear();}
+ function clearSourceCache(){packCache.clear();sourceCache.clear();missingSourceCache.clear();originalCache.clear();originalUnavailableUntil=0;}
  function getTileLayers(year,z,x,y){
   const key=[year,z,x,y].join('/');
   const missingUntil=missingSourceCache.get(key);
@@ -100,6 +157,7 @@
    const cached=sourceCache.get(key);sourceCache.delete(key);sourceCache.set(key,cached);return cached;
   }
   const task=(async()=>{
+   if(snapshotFirst){const local=await snapshotTile(year,z,x,y);if(local)return local;}
    let lastError;
    for(let attempt=0;attempt<3;attempt++){
     const controller=new AbortController(),watchdog=setTimeout(()=>controller.abort(),12000);
@@ -111,7 +169,15 @@
       err.permanent=response.status>=400&&response.status<500&&response.status!==408&&response.status!==429;
       throw err;
      }
-     const layers=parseTile(await response.arrayBuffer(),LAYERS[year]);
+     let bytes=await response.arrayBuffer();
+     // Most browsers decode Content-Encoding automatically; some gateways return
+     // a gzip payload without that header. Read the actual magic bytes.
+     const magic=new Uint8Array(bytes);
+     if(magic[0]===31&&magic[1]===139){
+      if(typeof DecompressionStream==='undefined')throw Error('此瀏覽器無法解壓縮官方 gzip 圖磚');
+      bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+     }
+     const layers=parseTile(bytes,LAYERS[year]);
      return layers;
     }catch(error){
      lastError=error;
@@ -119,6 +185,7 @@
      await new Promise(resolve=>setTimeout(resolve,200+350*attempt));
     }finally{clearTimeout(watchdog);}
    }
+   if(!snapshotFirst){const local=await snapshotTile(year,z,x,y);if(local)return local;}
    if(lastError?.status===404)missingSourceCache.set(key,Date.now()+120000);
    throw lastError||Error('F03 來源無法載入');
   })().catch(error=>{if(sourceCache.get(key)===task)sourceCache.delete(key);throw error;});
@@ -131,19 +198,34 @@
  // Parent geometries are generalized; NEVER feed them into authoritative audits,
  // parcel IDs, candidate scans, or user-confirmed polygon boundaries.
  async function getDisplayTileLayers(year,coords){
+  const indexed=indexedSource(year,coords);
+  if(indexed?.kind==='empty')return {layers:[],source:indexed.source,quality:'indexed-empty',indexKind:'empty',missingOriginal:false,polygonFailure:''};
+  if(indexed){
+   const source=indexed.source;
+   try{const layers=await getTileLayers(year,source.z,source.x,source.y);
+    return {layers,source,quality:source.z<MAX_NATIVE_ZOOM?'approximate':'native',indexKind:indexed.kind,snapshot:!!layers.f03Snapshot,missingOriginal:false,polygonFailure:''};
+   }catch(error){
+    // The index reported a source, so its failure is a real unresolved gap; try existing fallback.
+    // Never label a failed or missing indexed tile as empty.
+   }
+  }
+  // Overview tiles are generalized; no statewide exact-geometry query.
   let original404=false,polygonFailure='';
-  for(let z=Math.min(coords.z,MAX_NATIVE_ZOOM);z>=10;z--){
+  const initial=Math.min(coords.z,MAX_NATIVE_ZOOM),minimum=coords.z>=MAX_NATIVE_ZOOM?10:Math.max(0,initial-2);
+  for(let z=initial;z>=minimum;z--){
    const factor=2**(coords.z-z),source={z,x:Math.floor(coords.x/factor),y:Math.floor(coords.y/factor),factor,dx:coords.x%factor,dy:coords.y%factor};
    try{
     const layers=await getTileLayers(year,z,source.x,source.y);
-    return {layers,source,quality:original404?'approximate':'native',missingOriginal:original404,polygonFailure};
+    return {layers,source,quality:z<MAX_NATIVE_ZOOM?'approximate':'native',missingOriginal:original404,polygonFailure};
    }catch(error){
-    if(error?.status!==404)throw error;
+    // A failed source is missing coverage, not a county filter. Try the next official LOD.
     if(!original404){
      original404=true;
-     const original=await getOriginalTilePolygons(year,source.z,source.x,source.y);
-     if(original.ok)return {layers:[],polygons:original.features,source,quality:'original-polygon',missingOriginal:true,polygonFailure:''};
-     polygonFailure=original.reason;
+     if(z===MAX_NATIVE_ZOOM){
+      const original=await getOriginalTilePolygons(year,source.z,source.x,source.y);
+      if(original.ok)return {layers:[],polygons:original.features,source,quality:'original-polygon',missingOriginal:true,polygonFailure:''};
+      polygonFailure=original.reason;
+     }
     }
    }
   }
@@ -215,13 +297,13 @@
  }
  function render(canvas,layers,source){const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas context unavailable');
   const factor=source?.factor||1,dx=source?.dx||0,dy=source?.dy||0,side=canvas.width;
-  const approximate=!!source?.approximate;
+  const approximate=!!source?.approximate,pixelRatio=side/256;
   // Parent geometry coordinates cover one full native tile. Transform into child tile pixels.
   // Render directly as vectors (not stretched pixels), so outlines remain clear at zoom 13-20.
   ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height);ctx.clip();
   ctx.setTransform(factor,0,0,factor,-dx*side,-dy*side);
   let polygons=0,candidatesChecked=0;
-  for(const layer of layers){const scale=side/(layer.extent||4096);ctx.fillStyle=approximate?'rgba(255,202,49,0.24)':'rgba(245,145,34,0.91)';ctx.strokeStyle=approximate?'rgba(253,199,41,0.9)':'rgba(163,75,14,0.92)';ctx.lineWidth=(approximate?1.8:1.15)/factor;ctx.setLineDash(approximate?[4/factor,3/factor]:[]);
+  for(const layer of layers){const scale=side/(layer.extent||4096);ctx.fillStyle=approximate?'#bf914e':'#f59122';ctx.strokeStyle='#ad5313';ctx.lineWidth=.85*pixelRatio/factor;ctx.setLineDash([]);
    const nearby=croppedFeatures(layer,source);
    for(const f of nearby){candidatesChecked++;if(f.type!==3||!f.geom.length)continue;const paths=f._rings||(f._rings=rings(f.geom));if(!paths.length)continue;
     featureBounds(f);
@@ -229,7 +311,7 @@
     const cropLeft=dx*extent/factor,cropRight=(dx+1)*extent/factor,cropTop=dy*extent/factor,cropBottom=(dy+1)*extent/factor;
     if(maxX<cropLeft-5||minX>cropRight+5||maxY<cropTop-5||minY>cropBottom+5)continue;
     ctx.beginPath();for(const ring of paths){ctx.moveTo(ring[0][0]*scale,ring[0][1]*scale);for(let i=1;i<ring.length;i++)ctx.lineTo(ring[i][0]*scale,ring[i][1]*scale);ctx.closePath();}
-    ctx.fill('evenodd');ctx.stroke();polygons++;
+    ctx.fill('evenodd');if(!approximate)ctx.stroke();polygons++;
    }
   }
   ctx.restore();canvas.dataset.f03Checked=String(candidatesChecked);return polygons;
@@ -285,7 +367,7 @@
    rows.push({key:`TILE-${year}-${z}-${x}-${y}-${current}`,year,lat,lng,tile:{z,x,y,idx:current},source:'tile'});
   }}return rows;
  }
- return {ENDPOINT,LAYERS,MAX_NATIVE_ZOOM,tileURL,sourceTile,getTileLayers,getDisplayTileLayers,getOriginalTilePolygons,renderOriginalPolygons,originalTileBounds,originalStatus,clearSourceCache,parseTile,rings,render,insideRing,insidePolygon,toLngLat,tileFragmentAt,mercXY,tileRange,pickInterior,candidatesFromTile};
+ return {ENDPOINT,LAYERS,MAX_NATIVE_ZOOM,tileURL,sourceTile,indexedSource,snapshotStatus,setSnapshotFirst,getTileLayers,getDisplayTileLayers,getOriginalTilePolygons,renderOriginalPolygons,originalTileBounds,originalStatus,clearSourceCache,parseTile,rings,render,insideRing,insidePolygon,toLngLat,tileFragmentAt,mercXY,tileRange,pickInterior,candidatesFromTile};
 });
 
 'use strict';
@@ -1036,7 +1118,15 @@ function f03URL(map,styled){let bounds=map.getBounds(),size=map.getSize();if(siz
 /* V3.3.6: 雙地圖 F03。官方向量服務 Max LOD=12，放大時從 z12 原圖磚向量重繪。 */
 function scheduleF03(){clearTimeout(STATE.layerTimer);STATE.layerTimer=setTimeout(refreshF03,150);}
 function dropF03(){cancelLocalF03();f03RenderedMode=null;++STATE.f03Gen;if(Array.isArray(STATE.f03)){for(const layer of STATE.f03)if(layer)layer.remove();}STATE.f03=null;STATE.f03Year=0;}
-function setF03Status(text,error=false){const el=$('gisInfo');el.textContent=text;el.classList.toggle('error',error);updateF03YearInfo();}
+function updateF03MapBadges(){
+ for(let i=0;i<2;i++){const el=$(i?'aerialF03Status':'surveyF03Status');if(!el)continue;
+  if(!STATE.showF03){el.textContent='F03 已關閉';el.classList.remove('warn');continue;}
+  const v=currentF03Canvas(i),z=STATE.maps[i]?.getZoom()||STATE.zoom,bad=v.unresolved+v.errors;
+  el.textContent=v.rendered||v.errors?'F03 Z'+z+' · '+(v.local?'雲林／離線 '+v.local+' 格 · ':'')+(v.county?'縣市輪廓 '+v.county+' 格 · ':'')+(v.snapshot?'官方快照 '+v.snapshot+' 格 · ':'')+(v.approximate?'參考 Z'+v.referenceZooms.join('/')+' '+v.approximate+' 格 · ':'')+(bad?'待確認 '+bad+' 格':v.approximate?'參考非精確':v.shapes?'已繪製輪廓':v.indexEmpty?'索引無圖磚':'目前未繪製地塊'):'F03 地塊載入中…';
+  el.title='待確認不表示無畜牧用地。橘色：原始輪廓；土褐色：官方索引指定原生來源倍率（可能低於Z12），不可用於精確邊界核定；雲林內建面僅涵蓋來源範圍。';el.classList.toggle('warn',!!bad||!!v.approximate);
+ }
+}
+function setF03Status(text,error=false){const el=$('gisInfo');el.textContent=text;el.classList.toggle('error',error);updateF03YearInfo();if(STATE.mapReady)updateF03MapBadges();}
 /* V3.3.15: 顯示來源與當前畫面交集候選；不將已內建3,593個誤稱當前可見塊數。 */
 function updateF03YearInfo(){
  const el=$('f03YearInfo');if(!el)return;
@@ -1057,16 +1147,16 @@ function updateF03YearInfo(){
  }else if(f03SourceMode==='offline'){
   const local=window.F03Local?.get(STATE.year);
   msg=local?`${yr}年 · 自行匯入 ${local.meta.count.toLocaleString()} 個地塊（僅檔案範圍）`:`${yr}年 · 離線圖資未就緒`;kind=local?'':'warn';
- }else{msg=`${yr}年 · 官方線上來源（可能存在缺圖）`;kind='warn';}
+ }else{msg=`${yr}年 · 官方線上＋112年雲林已內建輪廓備援（其他缺圖待確認）`;kind='warn';}
  el.textContent=msg;el.classList.toggle('warn',kind==='warn');el.classList.toggle('err',kind==='err');
 }
 /* V3.3.6: offline F03 is a separate IDB data source. It never modifies farm seed or claims official registration. */
-let f03SourceMode='builtin',f03OfflineDurable=false,f03OfflineLoadSeq=0,f03RenderedMode=null;
+let f03SourceMode='online',f03OfflineDurable=false,f03OfflineLoadSeq=0,f03RenderedMode=null;
 function f03ModeOffline(){return f03SourceMode==='offline'||(f03SourceMode==='builtin'&&STATE.year===4&&!!window.F03Local.getPackaged(4));}
 function activeF03Dataset(year=STATE.year){return window.F03Local.getForMode(year,f03SourceMode);}
 function offlineIntersectsMap(local){if(!local||!STATE.maps?.length||!STATE.mapReady)return true;const e=local.meta.extent;if(!e)return true;const b=STATE.maps[STATE.view==='aerial'?1:0].getBounds();if(!(e[0]<=b.getEast()&&e[2]>=b.getWest()&&e[1]<=b.getNorth()&&e[3]>=b.getSouth()))return false;return f03SourceMode==='builtin'?true:window.F03Local.candidatesForBounds(local,[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]).length>0;}
 function showImportedArea(){const d=activeF03Dataset(),m=d?.meta;if(!m?.extent)return notice('目前年度沒有可定位的離線 F03。');if(!STATE.mapReady)return notice('地圖尚未準備好。');const e=m.extent;const b=L.latLngBounds([e[1],e[0]],[e[3],e[2]]);STATE.maps[0].fitBounds(b,{padding:[35,35],maxZoom:17,animate:false});STATE.maps[1].fitBounds(b,{padding:[35,35],maxZoom:17,animate:false});refreshF03();notice('已定位到匯入的 '+m.count+' 塊 F03 範圍（這不代表全鄉鎮）。');}
-function setF03Mode(mode){f03SourceMode=['builtin','online','offline'].includes(mode)?mode:'builtin';$('f03Source').value=f03SourceMode;try{localStorage.setItem('pig-f03-source-mode-v337',f03SourceMode);}catch(e){}updateF03YearInfo();}
+function setF03Mode(mode){f03SourceMode=['builtin','online','offline'].includes(mode)?mode:'online';$('f03Source').value=f03SourceMode;try{localStorage.setItem('pig-f03-source-mode-v3429',f03SourceMode);}catch(e){}updateF03YearInfo();}
 function offlineStatus(msg,err=false){const el=$('f03OfflineStatus');if(el){el.textContent=msg;el.classList.toggle('error',err);}}
 function offlineSummary(year=STATE.year){
   if(f03SourceMode==='builtin'&&year===4){const m=window.F03Local.getPackaged(4)?.meta;return m?`已內建：民國112年雲林縣 ${m.count.toLocaleString()} 個多邊形（官方圖徵 1 筆）；直接開啟即顯示，不需擷取、裁切、匯入或使用 IndexedDB。畜牧使用不等於養豬場。`:'內建 F03 載入失敗；請查看圖層狀態。';}
@@ -1075,10 +1165,14 @@ function offlineSummary(year=STATE.year){
 async function reloadOfflineF03(year=STATE.year){const seq=++f03OfflineLoadSeq;f03OfflineDurable=false;
  offlineStatus('正在讀取民國'+(year===4?112:111)+'年離線地塊…');
  try{const data=await window.F03Local.restore(year);if(seq!==f03OfflineLoadSeq||STATE.year!==year)return;
-  f03OfflineDurable=!!data;offlineStatus(offlineSummary());if(!data&&f03SourceMode==='offline'){setF03Mode(window.F03Local.getPackaged(year)?'builtin':'online');offlineStatus('原匯入檔未找到，已回到可用的內建或線上 F03，不會出現全空白圖層。');}
- }catch(e){if(seq!==f03OfflineLoadSeq)return;const available=window.F03Local.get(year);if(!available&&f03SourceMode==='offline')setF03Mode(window.F03Local.getPackaged(year)?'builtin':'online');offlineStatus(available?offlineSummary()+'；持久儲存讀取有問題：'+String(e.message||e):'離線圖資無法讀取，已恢復線上圖層：'+String(e.message||e),true);}
- if(seq===f03OfflineLoadSeq&&f03ModeOffline()&&STATE.mapReady){dropF03();refreshF03();}
+  f03OfflineDurable=!!data;offlineStatus(offlineSummary());if(!data&&f03SourceMode==='offline'){setF03Mode('online');offlineStatus('原匯入檔未找到，已回到可用的內建或線上 F03，不會出現全空白圖層。');}
+ }catch(e){if(seq!==f03OfflineLoadSeq)return;const available=window.F03Local.get(year);if(!available&&f03SourceMode==='offline')setF03Mode('online');offlineStatus(available?offlineSummary()+'；持久儲存讀取有問題：'+String(e.message||e):'離線圖資無法讀取，已恢復線上圖層：'+String(e.message||e),true);}
+ if(seq!==f03OfflineLoadSeq||STATE.year!==year)return;
+ try{const warnings=await window.F03County.restore(year);if(warnings.length)console.warn('縣市資料庫部分檔案無法讀取',warnings);}catch(e){console.warn('縣市資料庫讀取失敗',e);}
+ if(seq===f03OfflineLoadSeq&&STATE.mapReady){dropF03();refreshF03();}
 }
+window.PigCountyMapYear=()=>STATE.year;
+window.PigCountyRefresh=async year=>{if(year!==STATE.year)return;await window.F03County.restore(year);if(year!==STATE.year)return;if(f03SourceMode!=='online'){setF03Mode('online');}STATE.showF03=true;$('showF03').checked=true;if(STATE.mapReady){dropF03();refreshF03();}persist();};
 // V3.3.68: time-slice the local F03 rasterization instead of doing every tile
 // synchronously in Leaflet's createTile call. One tile per animation frame on
 // touch devices allows the UI to paint/handle gestures between heavier tiles.
@@ -1107,7 +1201,7 @@ function cancelLocalF03(){
 }
 function offlineDrawnLayer(){const year=STATE.year,local=activeF03Dataset(year);if(!local)return false;
  const mode=f03SourceMode,epoch=f03LocalEpoch;
- const Layer=L.GridLayer.extend({createTile:function(coords,done){const canvas=L.DomUtil.create('canvas','leaflet-tile');canvas.width=canvas.height=256;canvas.dataset.f03Offline='1';canvas.dataset.f03Tile=[coords.z,coords.x,coords.y].join('/');
+ const Layer=L.GridLayer.extend({createTile:function(coords,done){const canvas=L.DomUtil.create('canvas','leaflet-tile');canvas.width=canvas.height=256*Math.min(2,Math.max(1,Math.round(window.devicePixelRatio||1)));canvas.dataset.f03Offline='1';canvas.dataset.f03Tile=[coords.z,coords.x,coords.y].join('/');
   enqueueLocalF03({canvas,coords,year,mode,epoch,done});return canvas;}});
  const overlays=STATE.maps.map(map=>{const layer=new Layer({opacity:STATE.opacity,pane:'f03Overlay',updateWhenIdle:true,keepBuffer:1,maxZoom:22});layer.on('load',scheduleF03TileHealth);layer.on('tileerror',scheduleF03TileHealth);layer.addTo(map);return layer;});
  STATE.f03=overlays;STATE.f03Year=year;f03RenderedMode=f03SourceMode;scheduleF03TileHealth();
@@ -1179,6 +1273,7 @@ function scanOfflineQueue(zone,bounds,map,z){const all=offlineCandidateRows(boun
 let f03HealthTimer=null, f03RetryKey='',f03RetryCount=0;
 function f03TileHealth(){
  if(!STATE.showF03||!STATE.mapReady||!Array.isArray(STATE.f03))return;
+ updateF03MapBadges();
  const builtIn=f03RenderedMode==='builtin'&&STATE.year===4;
  const dataset=builtIn?window.F03Local?.getPackaged?.(4):null;
  let failed=0,blank=0,examined=0;
@@ -1203,7 +1298,7 @@ function f03TileHealth(){
  }
  const status=document.getElementById('f03QuickStatus');
  if(status){
-  const name=builtIn?'112年內建原始輪廓':f03RenderedMode==='online'?'官方線上圖磚／可能近似':'匯入地塊';
+  const name=builtIn?'112年內建原始輪廓':f03RenderedMode==='online'?'官方索引／快照與縣市輪廓':'匯入地塊';
   status.textContent=failed||blank?`F03 ${name}：${failed} 張失敗、${blank} 張疑似缺繪；可重載圖層`:`F03 ${name} · ${examined? '已顯示':'載入中'}`;
   status.title=failed||blank?'點擊可重新載入地塊圖層；不會修改任何豬場資料':'地塊來源與載入狀態';
   status.classList.toggle('f03-health-warning',Boolean(failed||blank));
@@ -1228,14 +1323,14 @@ function refreshF03(){
   dropF03();offlineDrawnLayer();return;
  }
  if(f03ModeOffline()){
-  if(!offlineData){setF03Mode(window.F03Local.getPackaged(STATE.year)?'builtin':'online');offlineStatus('此年度缺少所選來源，已切換至可用的內建或線上 F03。');}
+  if(!offlineData){setF03Mode('online');offlineStatus('此年度缺少所選來源，已切換至可用的內建或線上 F03。');}
   else offlineStatus(`目前位置不在已匯入的 ${offlineData.meta.count} 塊地塊涵蓋範圍；暫以線上 F03 顯示。可按「定位匯入範圍」查看。`,true);
  }
  if(Array.isArray(STATE.f03)&&STATE.f03Year===STATE.year&&f03RenderedMode==='online'){
   for(const layer of STATE.f03)layer.setOpacity(STATE.opacity);
   const a=currentF03Canvas(0),b=currentF03Canvas(1);
   if(a.rendered||b.rendered){const z=STATE.maps[0].getZoom();const visible=STATE.view==='aerial'?b:a;
-   setF03Status('F03 畫面：'+visible.shapes+' 片段；官方原始面 '+visible.polygons+' 張、近似 '+visible.approximate+' 張、來源未確認 '+visible.unresolved+' 張、真正失敗 '+visible.errors+' 張'+(z>window.PigF03.MAX_NATIVE_ZOOM?'；Z'+z+' 放大來源圖磚':'')+'（淡黃虛線不是精確地塊）',visible.errors>0||visible.unresolved>0);}
+   setF03Status('F03 畫面：'+visible.shapes+' 片段；官方原始面 '+visible.polygons+' 張、離線備援 '+visible.local+' 張、近似 '+visible.approximate+' 張、來源未確認 '+visible.unresolved+' 張、真正失敗 '+visible.errors+' 張'+(z>window.PigF03.MAX_NATIVE_ZOOM?'；Z'+z+' 放大來源圖磚':'')+'（官方低倍率參考不等於精確邊界；缺圖不代表沒有地塊）',visible.errors>0||visible.unresolved>0);}
 
   return;
  }
@@ -1243,17 +1338,48 @@ function refreshF03(){
  if(!window.PigF03){setF03Status('F03 向量解碼器未載入',true);return;}
  const cfg=window.PigF03;
  const F03Canvas=L.GridLayer.extend({
-  createTile:function(coords,done){const canvas=L.DomUtil.create('canvas','leaflet-tile');canvas.width=canvas.height=256;canvas.dataset.f03Tile=[coords.z,coords.x,coords.y].join('/');
+  createTile:function(coords,done){const canvas=L.DomUtil.create('canvas','leaflet-tile');canvas.width=canvas.height=256*Math.min(2,Math.max(1,Math.round(window.devicePixelRatio||1)));canvas.dataset.f03Tile=[coords.z,coords.x,coords.y].join('/');
    const source=cfg.sourceTile(coords);canvas.dataset.f03SourceZoom=String(source.z);
+   function localFallback(preserve=false){
+    if(year!==4||!window.F03Local?.getPackaged(4))return 0;
+    const local=window.F03Local.getPackaged(4),extent=window.F03Local.tileExtent(coords);
+    if(!window.F03Local.candidatesForBounds(local,extent).length)return 0;
+    if(!preserve)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+    const count=window.F03Local.render(canvas,coords,year,'builtin');
+    if(count){canvas.dataset.f03LocalFallback='1';if(!preserve)canvas.dataset.f03SourceZoom='local';}
+    return count;
+   }
+   let delivered=false;function finish(err=null){if(!delivered){delivered=true;done(err,canvas);}else{scheduleF03TileHealth();}}
+   function countyDraw(){const count=window.F03County?.render(canvas,coords,year)||0;if(count)canvas.dataset.f03County='1';return count;}
+   try{const n=countyDraw();if(n){canvas.dataset.f03Count=String(n);canvas.dataset.f03Unresolved='1';queueMicrotask(()=>finish());}}catch(e){console.warn('縣市輪廓繪製',e);}
    cfg.getDisplayTileLayers(year,coords).then(result=>{
     canvas.dataset.f03SourceZoom=String(result.source.z);
-    const count=result.quality==='original-polygon'?cfg.renderOriginalPolygons(canvas,result.polygons,coords):cfg.render(canvas,result.layers,{...result.source,approximate:result.quality==='approximate'});
-    if(result.quality==='original-polygon')canvas.dataset.f03OriginalPolygon='1';
-    if(result.quality==='approximate'&&count>0)canvas.dataset.f03Fallback=String(result.source.z);
+    if(result.indexKind)canvas.dataset.f03Indexed=result.indexKind;if(result.snapshot)canvas.dataset.f03Snapshot='1';
+    let count=0;
+    if(result.quality==='original-polygon'){
+     count=cfg.renderOriginalPolygons(canvas,result.polygons,coords);canvas.dataset.f03OriginalPolygon='1';
+    }else if(result.quality==='native'||result.quality==='approximate'){
+     count=cfg.render(canvas,result.layers,{...result.source,approximate:result.quality==='approximate'});
+     if(result.quality==='approximate'&&count>0)canvas.dataset.f03Fallback=String(result.source.z);
+    }
+    // Lower-LOD official polygons and available precise local geometry coexist.
+    // Never clear neighboring counties just because this tile intersects Yunlin.
+    if(result.quality==='approximate'||result.quality==='unresolved'||result.quality==='indexed-empty'){
+     count+=localFallback(count>0);
+    }
+    if((result.quality==='unresolved'||result.quality==='indexed-empty')&&!count)canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+    count+=countyDraw();
+    delete canvas.dataset.f03Unresolved;
     if(result.polygonFailure)canvas.dataset.f03OriginalError=result.polygonFailure;
-    if(result.quality==='unresolved'||(result.missingOriginal&&count===0&&result.quality!=='original-polygon'))canvas.dataset.f03Unresolved='1';
-    canvas.dataset.f03Count=String(count);done(null,canvas);
-   }).catch(err=>{canvas.dataset.f03Error=String(err?.message||err);done(err,canvas);});return canvas;
+    if(result.missingOriginal&&result.quality!=='original-polygon'){
+     canvas.dataset.f03NativeMissing='1';
+     if(!canvas.dataset.f03Fallback)canvas.dataset.f03Unresolved='1';
+    }
+    canvas.dataset.f03Count=String(count);if(canvas.dataset.f03Fallback&&coords.z!==Math.round(this._map?.getZoom()??coords.z))canvas.style.visibility='hidden';finish();
+   }).catch(err=>{
+    try{const count=localFallback()+countyDraw();if(count){canvas.dataset.f03Count=String(count);canvas.dataset.f03Unresolved='1';canvas.dataset.f03OriginalError=String(err?.message||err);finish();return;}}catch{}
+    if(delivered){canvas.dataset.f03Unresolved='1';finish();return;}canvas.dataset.f03Error=String(err?.message||err);finish(err);
+   });return canvas;
   }
  });
  let loaded=[0,0],errors=[0,0],firstError='',statusTimer=null;
@@ -1261,15 +1387,15 @@ function refreshF03(){
   if(STATE.f03Gen!==token||!STATE.showF03)return;
   const visible=[currentF03Canvas(0),currentF03Canvas(1)],z=Math.max(STATE.maps[0].getZoom(),STATE.maps[1].getZoom());
   const ready=visible.map(a=>a.rendered>0),broken=visible.map(a=>a.errors>0);
-  let status='F03 畫面：左圖 '+visible[0].shapes+' 片段（原始面 '+visible[0].polygons+'，近似 '+visible[0].approximate+'，來源未確認 '+visible[0].unresolved+'，讀取失敗 '+visible[0].errors+'）／航照 '+visible[1].shapes+' 片段（原始面 '+visible[1].polygons+'，近似 '+visible[1].approximate+'，未確認 '+visible[1].unresolved+'，失敗 '+visible[1].errors+'）';
-  if(z>cfg.MAX_NATIVE_ZOOM)status+='；Z'+z+' 使用官方 Z'+cfg.MAX_NATIVE_ZOOM+' 向量放大';
-  if(visible.some(v=>v.approximate||v.unresolved))status+='；淡黃近似不可作為精確地塊';
+  let status='F03 畫面：左圖 '+visible[0].shapes+' 片段（原始面 '+visible[0].polygons+'，離線 '+visible[0].local+'，近似 '+visible[0].approximate+'，來源未確認 '+visible[0].unresolved+'，讀取失敗 '+visible[0].errors+'）／航照 '+visible[1].shapes+' 片段（原始面 '+visible[1].polygons+'，離線 '+visible[1].local+'，近似 '+visible[1].approximate+'，未確認 '+visible[1].unresolved+'，失敗 '+visible[1].errors+'）';
+  if(z>cfg.MAX_NATIVE_ZOOM)status+='；Z'+z+' 依取得的原始或參考向量重繪';
+  if(visible.some(v=>v.approximate||v.unresolved))status+='；低倍率概覽近似不可作為精確地塊；缺圖不表示無畜牧用地';
   if(visible.some(v=>v.polygonFailures))status+='；原始面服務有查詢失敗，可查看缺口診斷';
   if(broken.some(Boolean))status+='；部分圖磚載入失敗，請診斷';
   setF03Status(status+'（不等於豬場數）',broken.some(Boolean)||visible.some(v=>v.unresolved>0));
  }
  function queueVisibleStatus(){clearTimeout(statusTimer);statusTimer=setTimeout(updateVisibleStatus,95);}
- setF03Status('F03 載入中：向量 Z12 缺圖時嘗試官方原始面資料…');
+ setF03Status('F03 載入中：依官方索引選取已發布的原始來源圖磚；本機快照優先…');
  const indicator=setTimeout(()=>{if(STATE.f03Gen===token&&loaded.every(n=>n===0))setF03Status('F03 向量圖層無回應；可按「F03 測試」查詢',true);},16000);
  const overlays=STATE.maps.map((map,side)=>{
   const overlay=new F03Canvas({opacity:STATE.opacity,pane:'f03Overlay',updateWhenIdle:true,keepBuffer:1,maxZoom:22});
@@ -1315,9 +1441,9 @@ window.PigMapViewportRepair=function(){
  return true;
 };
 function initMap(){if(typeof window.L==='undefined'){$('gisInfo').textContent='無法取得 Leaflet 地圖套件；清單與匯出仍可使用';$('gisInfo').classList.add('error');$('saveState').textContent='地圖套件載入失敗';return;}
- try{const left=L.map('surveyMap',{zoomControl:true,preferCanvas:true}).setView(STATE.center,STATE.zoom),right=L.map('aerialMap',{zoomControl:true,preferCanvas:true}).setView(STATE.center,STATE.zoom);STATE.maps=[left,right];for(const map of [left,right]){map.createPane('f03Overlay');map.getPane('f03Overlay').style.zIndex=350;map.getPane('f03Overlay').style.pointerEvents='none';map.createPane('auditAreas');map.getPane('auditAreas').style.zIndex=365;map.createPane('auditPins');map.getPane('auditPins').style.zIndex=575;map.createPane('inspectPreview');map.getPane('inspectPreview').style.zIndex=570;map.getPane('inspectPreview').style.pointerEvents='none';map.createPane('selectedFarmPane');map.getPane('selectedFarmPane').style.zIndex=690;map.getPane('selectedFarmPane').style.pointerEvents='none';map.createPane('farmTouchPane');map.getPane('farmTouchPane').style.zIndex=620;map.createPane('farmNamePane');map.getPane('farmNamePane').style.zIndex=660;map.getPane('farmNamePane').style.pointerEvents='none';map.createPane('deviceLocationPane');map.getPane('deviceLocationPane').style.zIndex=640;map.getPane('deviceLocationPane').style.pointerEvents='none';}STATE.bases=[null,null];startBase('emap');startBase('photo');STATE.auditAreaGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.inspectPreviewGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.auditGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.markerGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.farmNameGroups=[];STATE.selectedFarmGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.queueHighlights=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.zoneAreaLayers=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.zoneCandidateLayers=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.mapReady=true;setPhotoPlaceLabels(document.getElementById('photoPlaceLabels')?.checked!==false);
+ try{const left=L.map('surveyMap',{zoomControl:true,preferCanvas:true}).setView(STATE.center,STATE.zoom),right=L.map('aerialMap',{zoomControl:true,preferCanvas:true}).setView(STATE.center,STATE.zoom);STATE.maps=[left,right];for(const map of [left,right]){map.createPane('f03Overlay');map.getPane('f03Overlay').style.zIndex=420;map.getPane('f03Overlay').style.pointerEvents='none';map.createPane('auditAreas');map.getPane('auditAreas').style.zIndex=430;map.createPane('auditPins');map.getPane('auditPins').style.zIndex=575;map.createPane('inspectPreview');map.getPane('inspectPreview').style.zIndex=570;map.getPane('inspectPreview').style.pointerEvents='none';map.createPane('selectedFarmPane');map.getPane('selectedFarmPane').style.zIndex=690;map.getPane('selectedFarmPane').style.pointerEvents='none';map.createPane('farmTouchPane');map.getPane('farmTouchPane').style.zIndex=620;map.createPane('farmNamePane');map.getPane('farmNamePane').style.zIndex=660;map.getPane('farmNamePane').style.pointerEvents='none';map.createPane('deviceLocationPane');map.getPane('deviceLocationPane').style.zIndex=640;map.getPane('deviceLocationPane').style.pointerEvents='none';}STATE.bases=[null,null];startBase('emap');startBase('photo');STATE.auditAreaGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.inspectPreviewGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.auditGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.markerGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.farmNameGroups=[];STATE.selectedFarmGroups=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.queueHighlights=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.zoneAreaLayers=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.zoneCandidateLayers=[L.featureGroup().addTo(left),L.featureGroup().addTo(right)];STATE.mapReady=true;setPhotoPlaceLabels(document.getElementById('photoPlaceLabels')?.checked!==false);
  window.PigGeolocate?.onMapsReady?.();
- for(const map of STATE.maps){map.on('zoomend',renderAuditPins);map.on('zoomend',scheduleF03TileHealth);map.on('moveend',scheduleF03TileHealth);map.on('zoomend',scheduleFarmNameLabels);map.on('movestart',clearFarmLabelCanvases);map.on('zoomstart',clearFarmLabelCanvases);map.on('resize',scheduleFarmNameLabels);} for(const map of STATE.maps)map.on('click',clickedMap);left.on('moveend',()=>onMapMove(left,right));right.on('moveend',()=>onMapMove(right,left));left.on('mousemove',e=>$('coordBar').textContent=`指標：${e.latlng.lat.toFixed(6)} N, ${e.latlng.lng.toFixed(6)} E`);right.on('mousemove',e=>$('coordBar').textContent=`指標：${e.latlng.lat.toFixed(6)} N, ${e.latlng.lng.toFixed(6)} E`);
+ for(const map of STATE.maps){const syncF03Detail=()=>{for(const c of map.getContainer().querySelectorAll('canvas[data-f03-fallback]'))c.style.visibility=Number(c.dataset.f03Tile?.split('/')[0])===Math.round(map.getZoom())?'':'hidden';};syncF03Detail();map.on('zoom',syncF03Detail);map.on('zoomend',syncF03Detail);map.on('zoomend',renderAuditPins);map.on('zoomend',scheduleF03TileHealth);map.on('moveend',scheduleF03TileHealth);map.on('zoomend',scheduleFarmNameLabels);map.on('movestart',clearFarmLabelCanvases);map.on('zoomstart',clearFarmLabelCanvases);map.on('resize',scheduleFarmNameLabels);} for(const map of STATE.maps)map.on('click',clickedMap);left.on('moveend',()=>onMapMove(left,right));right.on('moveend',()=>onMapMove(right,left));left.on('mousemove',e=>$('coordBar').textContent=`指標：${e.latlng.lat.toFixed(6)} N, ${e.latlng.lng.toFixed(6)} E`);right.on('mousemove',e=>$('coordBar').textContent=`指標：${e.latlng.lat.toFixed(6)} N, ${e.latlng.lng.toFixed(6)} E`);
  if(window.matchMedia){const farmLayoutMedia=window.matchMedia('(max-width:1024px)');if(farmLayoutMedia.addEventListener)farmLayoutMedia.addEventListener('change',()=>renderMarkers());else if(farmLayoutMedia.addListener)farmLayoutMedia.addListener(()=>renderMarkers());}
  STATE.showF03=$('showF03').checked;renderMarkers();renderSelectedFarmHighlight();renderAuditPins();renderAuditAreas();renderQueueHighlight();renderZones();setTimeout(()=>{for(const m of STATE.maps)m.invalidateSize();scheduleF03();},350);
  }catch(e){$('gisInfo').textContent='地圖初始化失敗：'+e.message;$('gisInfo').classList.add('error');console.error(e);}}
@@ -1622,12 +1748,29 @@ async function inspectAt(lat,lng,queueKey=null){setAuditSheetPeeking(false);if(S
   }
   $('auditState').textContent='此點不在已匯入 F03 地塊內（不代表官方沒有畜牧用地）；可改用人工查核記號。';$('auditManual').hidden=false;return;
  }
+ const countyHit=window.F03County?.at(STATE.year,lat,lng);
+ if(countyHit){const geom=validAuditGeo({type:'Polygon',coordinates:countyHit.rings}),prior=STATE.audits[countyHit.key];
+  STATE.inspectParcel={key:countyHit.key,objectId:null,year:STATE.year,source:'offline',geometry:geom};
+  $('auditState').textContent=countyHit.county+' F03 本機原始輪廓（'+(countyHit.countyKind==='online'?'官方下載清單已核對':'人工匯入，完整性未核對')+'；仍需人工查核）';
+  $('auditActions').hidden=false;$('auditManual').hidden=true;$('repairAuditShape').hidden=true;
+  if(prior){$('auditDecision').textContent='已查過：'+auditLabel(prior);$('auditRemarks').value=prior.note||'';if(prior.recordUid){$('auditNeighbors').value=prior.recordUid;renderAuditNeighbors();}}
+  renderInspectPreview();return;
+ }
  const params=new URLSearchParams({f:'json',where:'1=1',geometry:JSON.stringify({x:lng,y:lat,spatialReference:{wkid:4326}}),geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'OBJECTID,縣市,盤查分類',returnGeometry:'true',outSR:'4326',geometryPrecision:'6',maxAllowableOffset:'0.000005'});
  try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);let response;try{response=await fetch(`${F03}/${STATE.year}/query?${params}`,{signal:ctrl.signal,cache:'no-store'});}finally{clearTimeout(timer);}if(!response.ok)throw Error(`HTTP ${response.status}`);const payload=await response.json();if(payload.error)throw Error(payload.error.message||'官方圖資查詢錯誤');if(seq!==STATE.inspectSeq)return;const rows=payload.features||[];
   const item=rows.find(f=>Number.isFinite(Number(f.attributes?.OBJECTID)));if(!item)throw Error('官方查無此點地塊編號');
   const key=`F03-${STATE.year}-${item.attributes.OBJECTID}`;STATE.inspectParcel={key,objectId:item.attributes.OBJECTID,year:STATE.year,geometry:officialAuditGeo(item.geometry)||validAuditGeo(STATE.audits[key]?.geometry)};$('auditState').textContent=`官方地塊 #${item.attributes.OBJECTID} · ${item.attributes['盤查分類']||'畜牧使用'} · ${STATE.inspectParcel.geometry?'已有可保存輪廓':'輪廓暫無法取得，保留點位'}（仍待人工判讀）`;$('auditActions').hidden=false;$('auditManual').hidden=true;$('repairAuditShape').hidden=!!STATE.inspectParcel.geometry;const previous=STATE.audits[key];if(previous){$('auditDecision').textContent=`已查過：${{pig:'人工判定豬場',maybe:'疑似豬場',other:'其他／非豬場',defer:'暫不判斷'}[previous.decision]} · ${previous.checkedAt?.slice(0,10)||''}`;$('auditRemarks').value=previous.note||'';if(previous.recordUid&&STATE.records.some(x=>x.uid===previous.recordUid)){$('auditNeighbors').value=previous.recordUid;renderAuditNeighbors();}}renderInspectPreview();
  }catch(err){
   if(seq!==STATE.inspectSeq)return;
+  const packaged=STATE.year===4?window.F03Local.at(4,lat,lng,'builtin'):null;
+  if(packaged){
+   const geom=validAuditGeo({type:'Polygon',coordinates:packaged.rings}),prior=STATE.audits[packaged.key];
+   STATE.inspectParcel={key:packaged.key,objectId:null,year:4,source:'offline',geometry:geom};
+   $('auditState').textContent='官方查詢未成功；使用內建112年雲林 F03 多邊形人工查核（非官方地籍或核定豬場）。';
+   $('auditActions').hidden=false;$('auditManual').hidden=true;$('repairAuditShape').hidden=true;
+   if(prior){$('auditDecision').textContent='已查過：'+auditLabel(prior);$('auditRemarks').value=prior.note||'';if(prior.recordUid){$('auditNeighbors').value=prior.recordUid;renderAuditNeighbors();}}
+   renderInspectPreview();return;
+  }
   $('auditState').textContent='官方識別碼未能取得，正在利用已載入的 F03 向量圖磚辨識局部輪廓…';
   try{
    const local=await window.PigF03.tileFragmentAt(STATE.year,lat,lng);if(seq!==STATE.inspectSeq)return;
@@ -1800,7 +1943,7 @@ async function scanQueue(zoneId=null){if(!STATE.mapReady)return notice('地圖�
  const found=[],failed=[];
  // limited concurrency instead of an unbounded fetch storm
  let index=0;async function worker(){while(index<tiles.length){if(token!==STATE.queueSeq)return;const t=tiles[index++];
-  try{const layers=await cfg.getTileLayers(STATE.year,12,t.x,t.y);if(token!==STATE.queueSeq)return;
+  try{const idx=cfg.indexedSource(STATE.year,t);if(idx&&(idx.kind==='empty'||idx.source.z<12)){failed.push(t.x+'/'+t.y+': '+(idx.kind==='empty'?'索引無圖磚':'僅有 Z'+idx.source.z+' 參考輪廓，不可作精確候選'));continue;}const layers=await cfg.getTileLayers(STATE.year,12,t.x,t.y);if(token!==STATE.queueSeq)return;
    found.push(...cfg.candidatesFromTile(STATE.year,12,t.x,t.y,layers,bounds));
   }catch(e){failed.push(`${t.x}/${t.y}: ${String(e.message||e).slice(0,48)}`);}
  }}
@@ -1811,7 +1954,7 @@ async function scanQueue(zoneId=null){if(!STATE.mapReady)return notice('地圖�
  // 注意：僅有一張圖磚失敗，就可能漏掉真正的畜牧使用區塊。
  if(failed.length){
    const good=tiles.length-failed.length;
-   $('queueStatus').textContent=`F03 僅讀取 ${good}/${tiles.length} 張圖磚；為避免漏查，本次不取代原候選清單與進度。請重試掃描。`;
+   $('queueStatus').textContent=`F03 僅有 ${good}/${tiles.length} 格可供原生 Z12 掃描；低倍率索引非精確候選。本次保留原清單與進度，可使用縣市原始面或人工查核。`;
    $('queueStatus').title=failed.join('\n');
    notice('圖磚讀取不完整；原有盤查進度已保留。');
    return;
@@ -1952,9 +2095,10 @@ function exportZoneCSV(){const esc=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
 }
 
 function bind(){
+ $('goTaiwan')?.addEventListener('click',()=>{if(!STATE.mapReady)return notice('地圖尚未載入');setF03Mode('online');STATE.showF03=true;$('showF03').checked=true;goto([23.65,120.85],8);dropF03();refreshF03();persist();notice('已切換全臺官方線上概覽；低倍率為近似色塊，精確查核請放大。');});
  $('f03QuickStatus')?.addEventListener('click',()=>{if(!STATE.mapReady)return;window.PigF03?.clearSourceCache?.();f03RetryKey='';f03RetryCount=0;dropF03();refreshF03();notice('正在重新繪製 F03 畜牧使用圖層；不會修改已標記豬場。');});
  $('f03Source').addEventListener('change',e=>{const wanted=e.target.value;
-  if(wanted==='offline'&&!window.F03Local.get(STATE.year)){setF03Mode(window.F03Local.getPackaged(STATE.year)?'builtin':'online');offlineStatus('未找到另行匯入的 GeoJSON，已保留內建或線上橘色圖層。');return;}
+  if(wanted==='offline'&&!window.F03Local.get(STATE.year)){setF03Mode('online');offlineStatus('未找到另行匯入的 GeoJSON，已保留內建或線上橘色圖層。');return;}
   if(wanted==='builtin'&&!window.F03Local.getPackaged(STATE.year)){setF03Mode('online');offlineStatus('此年度尚無預先內建 F03，已改用官方線上圖層。',true);return;}
   setF03Mode(wanted);dropF03();refreshF03();offlineStatus(offlineSummary());});
  $('f03Collect').addEventListener('click',()=>{const map=STATE.maps?.[STATE.view==='aerial'?1:0]||STATE.maps?.[0];const b=map?.getBounds();
@@ -2011,13 +2155,10 @@ function bind(){
  $('addCenter').addEventListener('click',()=>{let c=getMapCenter();createPointAt(c.lat,c.lng);});$('inspectCenter').addEventListener('click',()=>{let c=STATE.maps[STATE.view==='aerial'?1:0]?.getCenter()||getMapCenter();inspectAt(c.lat,c.lng);});$('retryMaps').addEventListener('click',()=>restartBaseMaps(false));$('backupMaps').addEventListener('click',()=>restartBaseMaps(true));$('goTuku').addEventListener('click',()=>goto([23.705,120.398],13));$('goUserAtis').addEventListener('click',()=>goto([23.60546820286082,120.52590414505026],15));
  $('headATIS').addEventListener('click',()=>openAtis(getMapCenter()));$('auditATIS').addEventListener('click',()=>STATE.inspectPoint&&openAtis(STATE.inspectPoint));$('auditClose').addEventListener('click',()=>{resetSnapAssist();++STATE.inspectSeq;$('auditPanel').hidden=true;setAuditSheetPeeking(false);clearInspectPreview();});$('auditSheetToggle').addEventListener('click',()=>setAuditSheetPeeking(!$('auditPanel').classList.contains('is-peeking')));$('auditFocus').addEventListener('click',focusInspectGeometry);$('auditMakePoint').addEventListener('click',()=>{if(!STATE.inspectPoint)return;const [lat,lng]=STATE.inspectPoint;$('auditPanel').hidden=true;clearInspectPreview();mode('browse');createPointAt(lat,lng);});document.querySelectorAll('[data-audit]').forEach(el=>el.addEventListener('click',()=>{const decision=el.dataset.audit;if(['pig','maybe'].includes(decision)&&window.PigCommunity?.enabled){const pos=STATE.inspectPoint;if(!pos)return notice('請先點選地圖位置。');window.PigCommunity.beginUnified(pos[0],pos[1],STATE.inspectParcel?.key||'',async result=>{if(result?.note!==undefined)$('auditRemarks').value=result.note;return saveAudit(result.decision||decision,result);},decision);}else saveAudit(decision);})); $('recordAtis').addEventListener('click',()=>{let r=STATE.records.find(x=>x.uid===STATE.selected);const c=C.center(r);if(c)openAtis(c);else notice('此紀錄尚無座標，請先定位。');});
  $('finishPoly').addEventListener('click',finishPoly);$('undoPoly').addEventListener('click',()=>{STATE.draw.pop();refreshDraw();});$('cancelPoly').addEventListener('click',()=>mode('browse'));
+ const snap=$('f03SnapshotFirst');if(snap){snap.checked=window.PigF03.snapshotStatus().first;snap.addEventListener('change',()=>{window.PigF03.setSnapshotFirst(snap.checked);dropF03();refreshF03();});}
  $('f03Reload').addEventListener('click',reloadF03Tiles);$('f03Coverage').addEventListener('click',()=>{openMapDiagnosis();inspectF03Coverage();});$('diagCoverage').addEventListener('click',inspectF03Coverage);
  $('showF03').addEventListener('change',e=>{STATE.showF03=e.target.checked;refreshF03();updateF03YearInfo();persist();});$('f03Year').addEventListener('change',e=>{STATE.year=+e.target.value;
- if(STATE.year===4&&window.F03Local.getPackaged(4)){
-   setF03Mode('builtin'); // 112年切回本機已內建資料，避開線上向量圖磚404
- }else if(STATE.year===5&&f03SourceMode==='builtin'){
-   setF03Mode('online'); // 111年未內建，沿用線上來源
- }
+ if(f03SourceMode==='builtin'&&!window.F03Local.getPackaged(STATE.year))setF03Mode('online');
  reloadOfflineF03(STATE.year);clearInspectPreview();$('auditPanel').hidden=true;++STATE.inspectSeq;STATE.queueSeq++;STATE.queueRows=[];STATE.queueBounds=null;STATE.queueSelectedKey=null;STATE.queueScanActive=false;$('queueScan').disabled=false;$('queueStatus').textContent='年度已更改，請重新掃描目前畫面。';STATE.queueZoneId=null;renderQueue();renderZones();scheduleF03();renderAuditPins();persist();});$('opacity').addEventListener('input',e=>{STATE.opacity=+e.target.value/100;$('opacityLabel').textContent=e.target.value+'%';if(Array.isArray(STATE.f03))for(const layer of STATE.f03)layer.setOpacity(STATE.opacity);persist();});
  $('closeEditor').addEventListener('click',closeEditor);$('editorBackdrop').addEventListener('click',closeEditor);$('editorForm').addEventListener('submit',saveEditor);$('removeLocation').addEventListener('click',removeLocation);$('removeRecord').addEventListener('click',deleteRecord);
  $('showFarmNames').checked=showFarmNames;$('showFarmNames').addEventListener('change',e=>{showFarmNames=e.target.checked;try{localStorage.setItem('pig-show-farm-names',showFarmNames?'1':'0');}catch(err){}if(!showFarmNames){clearTimeout(farmLabelTimer);clearFarmLabelCanvases();}else scheduleFarmNameLabels();});
@@ -2028,7 +2169,7 @@ function bind(){
 }
 
 /* V3.3.6: 每個底圖來源獨立測試單張圖磚，結果不依賴 Leaflet 渲染。 */
-const DIAG_VERSION='V3.3.15-20261102';
+const DIAG_VERSION='V3.4.35-20261224';
 let DIAG_LAST='尚未執行';
 function diagTile(lat,lng,z){const n=2**z;return {x:Math.floor((lng+180)/360*n),y:Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n),z};}
 function diagUrls(){let c=getMapCenter(),z=Math.max(10,Math.min(17,Math.floor(STATE.maps[0]?.getZoom()||13))),p=diagTile(c.lat,c.lng,z);const tpl=(s)=>s.replace('{z}',p.z).replace('{x}',p.x).replace('{y}',p.y);
@@ -2051,13 +2192,13 @@ function countMapTiles(el){
 }
 function currentF03Canvas(side){
  const el=$(side===0?'surveyMap':'aerialMap');
- const tiles=[...el.querySelectorAll('canvas.leaflet-tile')];
+ const tiles=[...el.querySelectorAll('.leaflet-f03Overlay-pane canvas.leaflet-tile')].filter(c=>{const a=c.getBoundingClientRect(),b=el.getBoundingClientRect();return Number(c.dataset.f03Tile?.split('/')[0])===Math.round(STATE.maps[side]?.getZoom()??STATE.zoom)&&a.width>0&&a.height>0&&a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom;});
  const successful=tiles.filter(c=>c.classList.contains('leaflet-tile-loaded')&&!c.dataset.f03Error);
  const errors=tiles.filter(c=>!!c.dataset.f03Error);
  const counts=successful.reduce((n,c)=>n+Number(c.dataset.f03Count||0),0);
  return {canvas:tiles.length,rendered:successful.length,errors:errors.length,empty:successful.filter(c=>Number(c.dataset.f03Count||0)===0&&!c.dataset.f03Unresolved).length,shapes:counts,
-  approximate:successful.filter(c=>!!c.dataset.f03Fallback).length,unresolved:successful.filter(c=>!!c.dataset.f03Unresolved).length,
-  polygons:successful.filter(c=>!!c.dataset.f03OriginalPolygon).length,polygonFailures:successful.filter(c=>!!c.dataset.f03OriginalError).length};
+  snapshot:successful.filter(c=>!!c.dataset.f03Snapshot).length,indexEmpty:successful.filter(c=>c.dataset.f03Indexed==='empty').length,referenceZooms:[...new Set(successful.filter(c=>c.dataset.f03Fallback).map(c=>Number(c.dataset.f03Fallback)))].sort((a,b)=>b-a),approximate:successful.filter(c=>!!c.dataset.f03Fallback).length,unresolved:successful.filter(c=>!!c.dataset.f03Unresolved).length,
+  county:successful.filter(c=>!!c.dataset.f03County).length,local:successful.filter(c=>!!c.dataset.f03LocalFallback||!!c.dataset.f03Offline).length,polygons:successful.filter(c=>!!c.dataset.f03OriginalPolygon).length,polygonFailures:successful.filter(c=>!!c.dataset.f03OriginalError).length};
 }
 // Source-completeness check: do not infer a pig farm where an official tile is empty.
 // It never changes records, audit decisions, or workspaces.
@@ -2090,40 +2231,27 @@ async function inspectF03Coverage(){
     `目前使用本機資料，不需要檢查官方 Z12 向量圖磚 HTTP 404；地圖底圖仍需連網。`].join('\n');
    $('diagReport').value=report;status.textContent='已完成本機 F03 來源檢查：'+pieces.length+' 個畫面外框相交候選。';return;
   }
-  const r=window.PigF03.tileRange(bnd,12);
-  const tasks=[];for(let y=r.ymin;y<=r.ymax;y++)for(let x=r.xmin;x<=r.xmax;x++)tasks.push({x,y});
-  const count=tasks.length,shown=STATE.view==='aerial'?currentF03Canvas(1):currentF03Canvas(0);
-  const lines=[`V3.3.15 F03 線上圖磚來源檢查（${new Date().toLocaleString('zh-TW')}）`,
-   `盤查年度：民國 ${STATE.year===4?'112':'111'} 年；畫面 Z${z}；官方最高 Z12`,
-   `目前地圖：${STATE.view}；橘色 Canvas ${shown.rendered}/${shown.canvas} 張載入，${shown.errors} 張失敗，${shown.polygons} 張原始面補查，${shown.approximate} 張近似，${shown.unresolved} 張來源未確認，已繪 ${shown.shapes} 個片段`,
-   `目前視窗涉及 ${count} 張官方原生 Z12 圖磚（下列是來源圖徵數，不是豬場數）`];
-  if(count>32){
-   lines.push('來源範圍過大，為避免大量下載，本次未逐張檢查。請將地圖放大到 Z12 以上、只查看一個較小的區域再執行。');
-  }else{
-   status.textContent=`正在檢查 ${count} 張官方 Z12 圖磚…`;
+  const checkZ=Math.min(12,Math.max(0,Math.floor(z))),r=window.PigF03.tileRange(bnd,checkZ);
+  const tasks=[];for(let y=r.ymin;y<=r.ymax;y++)for(let x=r.xmin;x<=r.xmax;x++)tasks.push({x,y,z:checkZ});
+  const count=tasks.length,shown=STATE.view==='aerial'?currentF03Canvas(1):currentF03Canvas(0),year=STATE.year;
+  const lines=[`V3.4.35 F03 官方索引來源檢查（${new Date().toLocaleString('zh-TW')}）`,
+   `盤查年度：民國 ${year===4?'112':'111'} 年；畫面 Z${z}；索引最高 Z12`,
+   `畫面：${shown.rendered}/${shown.canvas} 張載入；內建官方快照 ${shown.snapshot} 張；參考 ${shown.approximate} 張；索引無圖磚 ${shown.indexEmpty} 張；未確認 ${shown.unresolved} 張`,
+   `目前視窗 ${count} 個 Z${checkZ} 檢查格；各格可共用同一官方來源`];
+  if(count>64){lines.push('範圍過大，請縮小視窗再檢查；不代表圖資缺失。');}
+  else{
+   status.textContent='依官方索引檢查來源…';
    const results=await Promise.all(tasks.map(async tile=>{
-    try{const layers=await window.PigF03.getTileLayers(STATE.year,12,tile.x,tile.y);
-     return {tile,features:layers.reduce((n,l)=>n+l.features.filter(f=>f.type===3).length,0),ok:true};
-    }catch(e){
-     if(e?.status===404){
-      const visual=await window.PigF03.getDisplayTileLayers(STATE.year,{...tile,z:12}).catch(()=>null);
-      return {tile,ok:false,missing:true,original:visual?.quality==='original-polygon'?visual.polygons.length:null,originalError:visual?.polygonFailure||'',approx:visual?.quality==='approximate'&&visual.layers.some(l=>l.features.some(f=>f.type===3))?visual.source.z:null,reason:'原生 Z12 HTTP 404'};
-     }
-     return {tile,ok:false,reason:String(e?.message||e).slice(0,150)};
-    }
+    try{const v=await window.PigF03.getDisplayTileLayers(year,tile);return {tile,v};}
+    catch(e){return {tile,error:String(e?.message||e)};}
    }));
-   const failed=results.filter(q=>!q.ok).length,missing=results.filter(q=>q.missing).length,approx=results.filter(q=>q.approx!=null).length,empty=results.filter(q=>q.ok&&q.features===0).length;
-   const populated=results.filter(q=>q.ok&&q.features>0).length;
-   lines.push(`原生成功 ${count-failed}/${count}；含畜牧圖形 ${populated} 張；原生空圖 ${empty} 張；原生404 ${missing} 張；原始面可查 ${results.filter(q=>q.original!=null).length} 張；其他失敗 ${failed-missing} 張；低倍率近似可用 ${approx} 張`);
-   for(const row of results)lines.push(`${row.ok?(row.features?'原生圖徵 '+row.features:'原生空圖'):(row.missing?'原生 Z12 不存在'+(row.original!=null?'，原始面 '+row.original+' 筆':row.approx!=null?'，Z'+row.approx+' 近似顯示':'，原始面失敗 '+(row.originalError||'未取得備援')):'其他失敗 '+row.reason)}：Z12 / ${row.tile.x} / ${row.tile.y}`);
-   if(failed)lines.push('判斷：Z12 原生圖磚不完整；部分位置會嘗試官方原始面查詢，若拒絕跨域或 HTTP 403/逾時，仍只能使用近似或標為未確認。');
-   else if(!populated)lines.push('判斷：本次涉及的 Z12 原生圖磚沒有畜牧圖形；仍需與官方原始圖台核對資料年度及位置。');
-   else if(shown.rendered===0||shown.errors>0)lines.push('判斷：官方有圖徵，但畫面未完整渲染；應先重載圖層並核對相同座標。');
-   else lines.push('判斷：來源圖磚有資料，畫面也有載入；要判斷個別地塊是否缺漏，需固定地點比較 Z12 和放大後的相同座標。');
+   const hits=results.filter(q=>q.v&&['native','approximate','original-polygon'].includes(q.v.quality));
+   const empties=results.filter(q=>q.v?.quality==='indexed-empty'),bad=results.length-hits.length-empties.length;
+   lines.push(`取得來源 ${hits.length}/${count} 格；索引無圖磚 ${empties.length} 格；未確認 ${bad} 格；同一來源可被數格共用。`);
+   for(const row of results){const v=row.v,t=row.tile;lines.push(`Z${t.z}/${t.x}/${t.y} → ${row.error||(!v?'未確認':v.quality==='indexed-empty'?'索引無圖磚（非無畜牧用地證明）':v.quality==='unresolved'?'取得失敗':`Z${v.source.z}/${v.source.x}/${v.source.y} ${v.indexKind||'備援'} ${v.snapshot?'內建快照':'線上／原始面'} ${v.quality==='approximate'?'參考輪廓':'來源輪廓'}`)}`);}
   }
-  lines.push('注意：原生圖磚涵蓋範圍可能超過目前畫面；其圖徵數不等於畫面應有的橘色地塊數，也不是已核定豬場數。');
-  const report=lines.join('\n');DIAG_LAST=report;$('diagReport').value=report;
-  status.textContent=count>32?'請放大至 Z12 以上再檢查。':`完成 F03 來源檢查，已產生可複製報告。`;
+  lines.push('低倍率索引葉節點由官方發布，並非原始面精度保證；不能據以判定地籍、豬場存在或合法性。');
+  const report=lines.join('\n');DIAG_LAST=report;$('diagReport').value=report;status.textContent='完成官方索引來源檢查。';
  }catch(e){status.textContent='F03 缺口檢查失敗：'+String(e?.message||e);}
  finally{b.disabled=false;trigger.disabled=false;}
 }
@@ -2153,11 +2281,11 @@ async function runFieldAcceptance(){
   else {
    const c=getMapCenter(),z=12,t=diagTile(c.lat,c.lng,z);
    try {
-    // The same fetch/cache code used by both map overlays and the candidate scanner.
-    const ls=await cfg.getTileLayers(STATE.year,z,t.x,t.y);
-    const n=(Array.isArray(ls)?ls:[]).reduce((x,l)=>x+(l.features?.length||0),0);
-    add('官方 F03 z12 圖磚','通過',`年度 ${STATE.year===4?'112':'111'}；z12/${t.x}/${t.y}；${n} 個原始圖徵（不代表 ${n} 處豬場）`);
-   }catch(e){add('官方 F03 z12 圖磚','失敗',String(e.message||e).slice(0,160));}
+    const v=await cfg.getDisplayTileLayers(STATE.year,{z,x:t.x,y:t.y});
+    const n=v.layers.reduce((x,l)=>x+(l.features?.length||0),0);
+    add('官方 F03 索引圖磚',v.quality==='unresolved'?'失敗':v.quality==='indexed-empty'?'待驗收':'通過',
+     v.quality==='indexed-empty'?'官方索引無圖磚，不等於此地無畜牧用地':`年度 ${STATE.year===4?'112':'111'}；來源 Z${v.source.z}/${v.source.x}/${v.source.y}；${v.snapshot?'內建官方快照':'線上／備援'}；${n} 個圖徵（不是豬場數）`);
+   }catch(e){add('官方 F03 索引圖磚','失敗',String(e.message||e).slice(0,160));}
   }
   const disk=await storageRead();
   add('本機資料快照',disk.data&&validSnapshot(disk.data)?'通過':'待驗收',disk.data?`來源 ${disk.method}，${disk.data.records.length} 筆；校驗 ${disk.data.integrity?'有':'舊格式'}`:'沒有可讀取的持久快照');
@@ -2472,19 +2600,14 @@ async function importSharedAudits(rows){
 }
 function removeDeletedCloudFarms(ids){let changed=false;
  for(const [key,uid] of CLOUD_PARCEL_LINKS)if((ids||[]).includes(uid))CLOUD_PARCEL_LINKS.delete(key);for(const id of ids||[]){CLOUD_DELETED_IDS.add(id);const before=STATE.records.length;STATE.records=STATE.records.filter(r=>r.uid!==id);if(STATE.records.length!==before)changed=true;for(const audit of Object.values(STATE.audits)){if(audit.recordUid===id){audit.recordUid='';changed=true;}if(audit.newRecordUid===id){audit.newRecordUid=null;changed=true;}if(audit.promotedToUid===id){audit.linkedBy='cloud-deleted';changed=true;}}if(STATE.selected===id){STATE.selected=null;closeFarmDetails();}}if(changed){updateTownOptions();renderStats();renderList();renderMarkers();renderAuditPins();persist();}}
-async function init(){const f03Diag=$('f03Diag');if(f03Diag)f03Diag.addEventListener('click',()=>window.open('tools/f03-test.html','_blank','noopener'));if(PREVIEW_ENV){const box=$('previewNotice');if(box)box.hidden=false;}bind();setupCompactWorkbench();initF03MatchPanel();initStatExplorer();await initializeData();updateTownOptions();renderList();refreshWorkflowSummary();$('showF03').checked=STATE.showF03;$('f03Year').value=String(STATE.year);$('opacity').value=String(Math.round(STATE.opacity*100));$('opacityLabel').textContent=Math.round(STATE.opacity*100)+'%';$('showAuditAreas').checked=STATE.showAuditAreas;$('maps').className='maps '+STATE.view;document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===STATE.view));try{const savedMode=localStorage.getItem('pig-f03-source-mode-v337');if(['builtin','online','offline'].includes(savedMode))f03SourceMode=savedMode;}catch(e){}
+async function init(){const f03Diag=$('f03Diag');if(f03Diag)f03Diag.addEventListener('click',()=>{openMapDiagnosis();inspectF03Coverage();});if(PREVIEW_ENV){const box=$('previewNotice');if(box)box.hidden=false;}bind();setupCompactWorkbench();initF03MatchPanel();initStatExplorer();await initializeData();updateTownOptions();renderList();refreshWorkflowSummary();$('showF03').checked=STATE.showF03;$('f03Year').value=String(STATE.year);$('opacity').value=String(Math.round(STATE.opacity*100));$('opacityLabel').textContent=Math.round(STATE.opacity*100)+'%';$('showAuditAreas').checked=STATE.showAuditAreas;$('maps').className='maps '+STATE.view;document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===STATE.view));try{const savedMode=localStorage.getItem('pig-f03-source-mode-v3429');if(['builtin','online','offline'].includes(savedMode))f03SourceMode=savedMode;}catch(e){}
   let bundledError='';try{
     const raw=window.PIG_F03_BUNDLED_TEXT;
     if(!raw)throw Error('系統缺少預裝 F03 資料');
     const pack=window.F03Local.loadPackaged(raw,4,'雲林縣112年F03畜牧使用（預先內建）');
     if(pack.meta.count!==3593)throw Error('內建資料數量異常，預期3593，得到'+pack.meta.count);
   }catch(e){bundledError=String(e.message||e);console.error('bundled F03',e);if(f03SourceMode==='builtin')f03SourceMode='online';}
-  if(STATE.year===4&&window.F03Local.getPackaged(4)){
-    // 112 年優先內建資料，忽略先前在線上圖磚模式遺留的 localStorage 偏好。
-    // 使用者仍可在本次工作階段手動選擇其他來源。
-    f03SourceMode='builtin';
-    try{localStorage.setItem('pig-f03-source-mode-v337','builtin');}catch(e){}
-  }else if(f03SourceMode==='builtin')f03SourceMode='online';
+  if(f03SourceMode==='builtin'&&!window.F03Local.getPackaged(STATE.year))f03SourceMode='online';
   $('f03Source').value=f03SourceMode;updateF03YearInfo();await reloadOfflineF03(STATE.year);
   if(bundledError)offlineStatus('內建圖資校驗失敗，已退回線上圖層：'+bundledError,true);
   else if(f03SourceMode==='builtin')offlineStatus(offlineSummary());

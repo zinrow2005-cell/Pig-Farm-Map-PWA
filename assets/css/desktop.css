@@ -33,3 +33,22 @@
 }
 @media(max-width:1200px) and (min-width:1025px){.topbar{gap:6px}.head-actions>button{padding:7px 6px}.brand{min-width:160px}.brand b{font-size:14px}.map-toolbar .tab{padding:6px 7px}.layout{grid-template-columns:290px minmax(0,1fr)}}
 @media(max-width:1024px){.desktop-sidebar-toggle,.desktop-sidebar-hide{display:none!important}.desktop-tools-menu{display:none!important}.mobile-action-menu{max-height:min(64dvh,520px);overflow-y:auto;overscroll-behavior:contain}.workflow-strip>summary{display:none}.workflow-strip .workflow-inner{display:flex}.workflow-strip:not([open]) .workflow-inner{display:flex}}
+/* V3.4.29 map-first desktop layout; mobile untouched. */
+@media(min-width:1025px){
+ body .app .topbar{height:49px;min-height:49px;padding:3px 10px;gap:8px}
+ body .app .brand .logo img{width:36px;height:36px}
+ body .app .metric-intro{display:none}
+ body .app .metrics{padding:3px 10px;min-height:0;gap:6px}
+ body .app .metrics .metric-link{padding:3px 9px;min-height:28px;gap:5px}
+ body .app .metrics .metric-link b{font-size:16px}
+ body .app .map-area{position:relative;min-height:0}
+ body .app .map-toolbar{min-height:36px;padding:3px 7px;gap:5px}
+ body .app .map-toolbar .tab{padding:5px 7px}
+ body .app .layer-controls{min-height:32px;padding:3px 8px}
+ body .app .workflow-strip{position:absolute;top:76px;left:55px;z-index:1100;border:1px solid #dce7df;border-radius:8px;background:#fffffff5;box-shadow:0 2px 8px #18352b20;max-width:calc(100% - 320px)}
+ body .app .workflow-strip>summary{min-height:26px;padding:3px 9px;line-height:20px}
+ body .app .workflow-strip[open]{width:420px}
+ body .app .map-quick-controls{position:absolute;top:76px;right:10px;left:auto;z-index:1100;min-height:30px;padding:3px 7px;border:1px solid #dce7df;border-radius:8px;background:#fffffff5;box-shadow:0 2px 8px #18352b20;gap:8px}
+ body .app .map-quick-controls .geo-location-controls{margin-left:0}
+ body .app .maps{flex:1 1 0;min-height:0}
+}
