@@ -1,0 +1,12 @@
+PASS baseline reproduces already signed in but shows 尚未登入, clicking login does not recover
+PASS restored existing Google identity without observer; independent of Firestore listener/persistence failure; admin can mark
+PASS popup result before observer, regular member can mark/submit for review, not admin
+PASS permission read fails: identity remains logged in, no admin/write grant, retry succeeds
+PASS guest official refresh is not misreported as session changed; no submission
+PASS mobile wizard preserves draft map coordinates when user signs in
+PASS account switch during permissions read cannot inherit previous admin status
+PASS guest confirms pig directly, popup is invoked and same parcel opens form after login
+TOTAL 8
+Installed older service worker and V3.4.36 with localStorage/IndexedDB sentinel
+New build under old worker {"app":"V3.4.37","module":"V3.4.37","root":"V3.4.37","files":["http://127.0.0.1:8790/test-deploy3437/index-v3437.html","http://127.0.0.1:8790/test-deploy3437/assets/css/app-v3437.css","http://127.0.0.1:8790/test-deploy3437/assets/js/community-v3437.js","http://127.0.0.1:8790/test-deploy3437/assets/js/app-v3437.js","http://127.0.0.1:8790/test-deploy3437/assets/js/pwa-install-v3437.js"],"packs":10,"local":"kept","idb":"kept"}
+New entry offline {"snapshot":true,"features":6} page errors []
