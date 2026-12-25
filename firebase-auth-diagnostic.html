@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>豬場地圖｜Firebase 權限診斷</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f1;color:#183c32;font:16px/1.6 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:22px}h1{font-size:24px;margin:0 0 12px}section{background:white;border:1px solid #cfdfd5;border-radius:12px;padding:16px;margin:14px 0}button{border:1px solid #17664e;background:#17664e;color:white;padding:12px 16px;border-radius:8px;font:inherit;margin:5px 5px 5px 0;cursor:pointer}button.secondary{background:white;color:#17664e}button:disabled{opacity:.5}input{width:100%;padding:10px;font:inherit;border:1px solid #bacfc1;border-radius:6px}pre{font:14px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}small{color:#4c6b5e}a{color:#17664e}
+</style>
+<script src="./assets/js/cloud-config.js"></script>
+</head>
+<body><main>
+<h1>Firebase 登入與權限診斷</h1>
+<p>獨立唯讀工具，不會新增、修改或刪除任何豬場、審核及管理員文件。請在原本已登入的瀏覽器開啟。</p>
+<section>
+<label for="expected">管理員文件 ID（選填：從 Firestore admins 文件複製，不要手打）</label>
+<input id="expected" autocomplete="off" spellcheck="false" placeholder="貼上文件 ID 以比對是否一致">
+<button id="run" disabled>開始／重新診斷</button>
+<button id="login" class="secondary" disabled>使用 Google 登入</button>
+<button id="copy" class="secondary">複製診斷結果</button>
+<small>不顯示或複製登入權杖、電子郵件或密碼。只使用官方 Firebase 服務進行查詢。</small>
+</section>
+<section aria-live="polite"><pre id="report">準備載入 Firebase…</pre></section>
+<a href="./">返回豬場地圖</a>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id),report=el('report'),run=el('run'),login=el('login');
+let auth, app, db, A, F, busy=false;
+function line(s){report.textContent+=s+'\n'}
+function safe(s){return String(s).replace(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,'[已隱藏權杖]').slice(0,240)}
+function code(e){return String(e?.code||e?.name||'未知錯誤')+'：'+safe(e?.message||e)}
+function timed(p,ms=15000){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('逾時')),ms)})]).finally(()=>clearTimeout(t))}
+const conf=window.PIG_FIREBASE_CONFIG;
+async function probe(label,fn){try{const r=await timed(fn());line(label+'：'+(typeof r==='string'?r:'成功'));return r}catch(e){line(label+'：失敗｜'+code(e));return null}}
+function bool(x){return x===undefined?'缺少欄位':String(x)}
+async function rest(path,token){
+ const base='https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(conf.projectId)+'/databases/(default)/documents/';
+ const r=await fetch(base+path,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const json=await r.json();
+ if(!r.ok)return 'HTTP '+r.status+' '+(json.error?.status||'')+'｜'+safe(json.error?.message||'');
+ return 'HTTP '+r.status+(path.startsWith('admins/')?'｜role='+String(json.fields?.role?.stringValue??'缺少 role'):'｜讀取成功');
+}
+async function diagnose(){
+ if(busy)return;busy=true;run.disabled=true;login.disabled=true;report.textContent='';
+ try{
+  line('診斷時間：'+new Date().toLocaleString('zh-TW'));
+  line('專案：'+conf.projectId+'｜資料庫：(default)');
+  line('網域：'+location.origin);
+  await timed(auth.authStateReady());
+  const u=auth.currentUser;
+  if(!u){line('未還原登入狀態。請按「使用 Google 登入」，選擇原本的帳號。');return}
+  const expected=el('expected').value.trim();
+  line('登入 UID：'+u.uid);
+  line('管理員文件 ID 比對：'+(expected?(expected===u.uid?'完全一致':'不一致'):'尚未輸入'));
+  const result=await probe('強制更新 Firebase 登入憑證',async()=>{
+    const token=await u.getIdTokenResult(true);
+    return token;
+  });
+  // The token object must never be written to the report.
+  if(!result||typeof result!=='object')return;
+  line('憑證 UID 與登入 UID：'+(result.claims.sub===u.uid?'一致':'不一致'));
+  line('憑證專案與 App 專案：'+(result.claims.aud===conf.projectId?'一致':'不一致'));
+  line('登入方式：'+String(result.signInProvider||result.claims.firebase?.sign_in_provider||'缺少'));
+  line('email_verified：'+bool(result.claims.email_verified));
+  const path='admins/'+encodeURIComponent(u.uid);
+  await probe('SDK｜管理員文件',async()=>{const d=await F.getDocFromServer(F.doc(db,'admins',u.uid));return d.exists()?'文件存在｜role='+String(d.data()?.role??'缺少'):'文件不存在'});
+  await probe('REST｜同一登入憑證讀取管理員文件',()=>rest(path,result.token));
+  await probe('SDK｜正式豬場公開集合',async()=>{const s=await F.getDocsFromServer(F.query(F.collection(db,'farms'),F.limit(1)));return '讀取成功（最多 1 筆）'});
+  await probe('REST｜正式豬場公開集合',()=>rest('farms?pageSize=1',result.token));
+  line('診斷結束。請複製結果或截圖，不需要提供密碼或權杖。');
+ }catch(e){line('診斷中斷：'+code(e))}finally{busy=false;run.disabled=false;login.disabled=!!auth.currentUser}
+}
+try{
+ if(!conf?.projectId||!conf?.apiKey)throw Error('無法讀取現有 cloud-config.js；請將本檔放於 GitHub 網站根目錄');
+ const base='https://www.gstatic.com/firebasejs/12.19.0/';
+ const [M,al,fl]=await timed(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]));
+ A=al;F=fl;app=M.initializeApp(conf,'pig-farm-map');auth=A.getAuth(app);db=F.getFirestore(app);
+ run.onclick=diagnose;login.onclick=async()=>{if(busy)return;login.disabled=true;try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,p);await diagnose()}catch(e){line('Google 登入：'+code(e));login.disabled=false}};
+ await diagnose();
+}catch(e){report.textContent='Firebase 初始化失敗：'+code(e)}
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(report.textContent);el('copy').textContent='已複製'}catch(e){el('copy').textContent='無法自動複製，請選取文字'}};
+</script>
+</body></html>
