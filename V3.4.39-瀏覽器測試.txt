@@ -1,0 +1,17 @@
+Chromium 158，Firebase SDK 與 REST 網路請求皆為測試替身；不執行正式後端寫入。桌面、手機和平板尺寸。
+PASS restored existing Google identity without observer; independent of Firestore listener/persistence failure; admin can mark
+PASS popup result before observer, regular member can mark/submit for review, not admin
+PASS permission read fails: identity remains logged in, no admin/write grant, retry succeeds
+PASS guest official refresh is not misreported as session changed; no submission
+PASS mobile wizard preserves draft map coordinates when user signs in
+PASS account switch during permissions read cannot inherit previous admin status
+PASS guest confirms pig directly, popup is invoked and same parcel opens form after login
+PASS token refresh fails closed without Firestore role read
+PASS mismatched token project fails closed
+PASS diagnosis entry present desktop and wizard, no need to clear draft
+PASS SDK denied but same user REST authorization succeeds: admin form enabled; trace visible
+PASS SDK denied and REST denied: no submit permission
+PASS REST returned wrong document: fails closed
+PASS REST regular user can only submit for review
+PASS restored identity role check occurs before public watchers
+TOTAL 15

@@ -1,12 +1,12 @@
-/* V3.4.38: network-first static files; old JS/CSS must not mask a deployed update. */
-const CACHE='pigfarm-shell-v3.4.38-network-first-20261224';
+/* V3.4.39: network-first static files; old JS/CSS must not mask a deployed update. */
+const CACHE='pigfarm-shell-v3.4.39-network-first-20261224';
 importScripts('./data/f03-indexed/index.js');
 const ASSETS=[
- './index.html','./index-v3438.html','./firebase-auth-diagnostic.html','./tools/f03-collector.html','./manifest.webmanifest','./favicon.ico',
- './assets/css/workspace.css','./assets/vendor/leaflet/leaflet.js','./assets/vendor/leaflet/leaflet.css','./assets/vendor/leaflet/images/marker-icon.png','./assets/vendor/leaflet/images/marker-icon-2x.png','./assets/vendor/leaflet/images/marker-shadow.png','./assets/vendor/leaflet/images/layers.png','./assets/vendor/leaflet/images/layers-2x.png','./assets/css/app-v3438.css','./assets/css/ui.css','./assets/js/ui.js','./assets/js/health.js',
+ './index.html','./index-v3439.html','./firebase-auth-diagnostic.html','./tools/f03-collector.html','./manifest.webmanifest','./favicon.ico',
+ './assets/css/workspace.css','./assets/vendor/leaflet/leaflet.js','./assets/vendor/leaflet/leaflet.css','./assets/vendor/leaflet/images/marker-icon.png','./assets/vendor/leaflet/images/marker-icon-2x.png','./assets/vendor/leaflet/images/marker-shadow.png','./assets/vendor/leaflet/images/layers.png','./assets/vendor/leaflet/images/layers-2x.png','./assets/css/app-v3439.css','./assets/css/ui.css','./assets/js/ui.js','./assets/js/health.js',
  './assets/css/desktop.css','./assets/css/geo.css','./assets/js/desktop.js','./assets/js/geo.js',
  './assets/css/mobile.css','./assets/css/farm-info.css','./assets/css/help.css','./assets/js/mobile.js','./assets/js/mobile-viewport.js','./assets/js/f03-services.js','./assets/js/f03-county.js','./assets/js/f03-county-ui.js',
- './assets/js/help.js','./assets/js/pig-core.js','./assets/js/cloud-config.js','./assets/js/address-lookup.js','./assets/js/community-v3438.js','./assets/js/app-v3438.js','./assets/js/pwa-install-v3438.js',
+ './assets/js/help.js','./assets/js/pig-core.js','./assets/js/cloud-config.js','./assets/js/address-lookup.js','./assets/js/community-v3439.js','./assets/js/app-v3439.js','./assets/js/pwa-install-v3439.js',
  './data/f03-indexed/index.js','./data/f03-y112-yunlin.js','./data/legacy-farms.js',
  './icons/app-192.png','./icons/app-512.png','./icons/app-maskable-512.png','./icons/apple-touch-icon.png'
 ];
