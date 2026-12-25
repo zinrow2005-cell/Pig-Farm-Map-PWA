@@ -1,0 +1,692 @@
+<!doctype html><html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173e38">
+<title>豬場地圖查核｜V3.4.40</title>
+<meta name="description" content="全臺畜牧使用地塊與豬場資料、正射影像人工查核">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="豬場查核">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAOaUlEQVR42u2Ze5RdVX3HP3vvc859zfuVTN4QMZCExJgENJAEkAYQtIrMUFursFDEWlxa/qDIqpORJSyXoFRFDNgu1Co4o9b6aAWjEAIhCUl4hExe5DEmk8xMZu7Mfd979tl794+bWGwhDwiWrtX9z/3jPO73e37f3xv+jx9x2t7kEF0geAL5apf7juB6OrBC4N5SX6DLIbsexzvZ+zt6UF3u1Um+nuO97g/uEJ29yG6BAaxzq/x7dt87Nwwr84wxM421zc4ZpTyVkcLr96W3dVbbOc9/oPXnOYCuriqJ7m7sn1xCHT2o3k4MwN075p49Uhy+Tkf6z8s6PLuoShQjizHVlwsJcQVJEsRF7KDv+4/Wxer++R/O3bsO3B+9609CoMOhegXmW8+/u+1lvacrXyle7wKTGBwvUSp69m2xGWZ243lucmoWvlKMhVn6si+xNb1GOa+g2pviiEiSDIKftCYm3P6F+Tt3vhESp0Rg+eN4ay4munX95CvHTOb+kgin5tK44WKo59culB+buFy+c8Il+Ml2GF8PLgQZA9XI7jBi1Z7vumdGVpvWmphK1VkVOD/XECT/7t4lo9/p6HGqtxMLp+bk6lTBf/rJ1pvTJvP9sUJYnxtX4aFsKK6d+CG1cvJSMa1mBio5GUafgCgLNgQ9BqXf02wzrJh4uUhXAvnM4PPCs3FdrIQJF9PvX/iRVOIH7wt/09GD6ut9EwgcA3/Db5o+k/cKXx8dM1FYCuzv0yX10YnvF7dMW4gsvoxJTiaffY4jlSGGTJbRKEPWVIjw8ZzFq/RzQfuF7B0vsGl4p0x5SVssm0ikouXzO5OxH30gXL38cbz+7568Y4uTddgbHpv43jHGfzWeCTVhQqYLWiyqmcODsy/nyX2/Y4POsk8cIi0zhB4YcM6C00AJkjoQ07yJLGucwaIpl3D95u8yyjA1SRxe2TQ0+0EiTH7s4SvT3zsVnzg+gS6kW9nFpx77dssL6aEXnaDV0012PJOTo+Oaj0xaxHP7n2d7KeKMqTWcPf0MpjdPpyXZStJPIZGUKxVGc2n6RwfYO9TPnsMDtHs+sWQzz+cGaW9LUl8bdyWRxvcpzm+cPu/bl/f3r1yJOJkQe9w8sOp9q5QQn9TzH+SuDy6+bsL7m64PW1yTN6hH+f7Wh/jdc7/gPWd30DXrQmY1tNLkgRIh2CK4StUfaz1o9mC6R9FKBkol1h3czq92reb6szv4yJy/pEGl5AE7ED188B9rV2/99ZeFENfeuOkTHt0P2NdtgU1uk79ILNL3bb5v3rkTZm5e6pYIDg5AOS+IJaCtWRTqM6QOfttR3AkqD65CVAkpFjWhNjjnUFKSSPokEjHwAtACgqlw1h2C0VrH4cMQRZCshWmT7HeO3K9W/ubOBQO3jL/Q81JX0Dm3OzxlAq6rS4rubhs6t0yF+l/kzkOT9cB+6yRSIACHFALVMoXQe1QcWXer2/VywOAhRaWQQroalIjjEFgbEkY5ZJCnoc1wzmzHzMvuQeTOh7HD4AQIgXMWhWfVzLNkdnJ8ayzZ0BkXYtcxLCctIeecFEra0Lmb1HD6G3LHXk9nMpHwfSlCg4zFyG3egi0Wqbv0IoL6y1zfwR2UD4yw+LxltEyaQrK+Di+IIYXARJpSLs/Y4GG2b3yKA0N1zCpfAMURcus2I1MpUvPnYXUF5zupt79k68bb59szxTrt3CeElP/qnJNCCHtCCzjnlBDCRNv2dqhY0GP6dkbOOpBSEhkwEdIPONzbS3HnTtquuZrape9GOgUxH4QDrTEmwr0imkulkJ5frStCjXWa/FMbGP7JT0nNOpsJ13wIWwnB88D3wBijAt8XUydTrFTOTy2eu9H19CjR2WmOb4He3iqRZ18coa4Gi7XCWA9jIdII36eydx9uLE39lClgDA6Bjso4XUIgEFK84ttU5WaNxlSqUnYClOdjsznq2tupjI5Q2bef2KR2bLFYJeEpaSFy23ZVKtnCIADbtr1qgvujslZ0dhrX5aR/3QceD4eP/NgXfkC5bFylXIVTKJLbvJlYPE7dVVdQe+lFRJUy1oGQEqEUiKqmqxXB0f98xTXnHFFYofbKP6Nu+TJiQUBuyxYoFBHW4sIQUdFW4XtRevzupk92/t719KjX8gPxKj4gWLlSUCymhlun/rytpnm5FSIyYVllXngBO3KEuhWX4i9aAKUyqr4RPAX5PFpXEFJVgVsHzoGUVULW4CkfamrBGEx2HASEa9eTe/ZZVEsbdfPn48fjJrSRv3/84I9/eNtt187p6RAdnb1WvEaN9D8aCyGEu4huKb5yd+6M0c/89vPuJ6I0knHjT6+FfJ6auXPx5s2GSoiTkp/+4H4e+OpKjowM4scSuEgjhIBYALEYSIkzBi+IkSvl+eGD9/Czh1dhnUUIgb9gHjVnzsQVcow/+TjZdM591nyPWZnbNnQj7X3beoU4ToEnX7thsWLaZCZtnbIfb8VyamrqqG1tw583p2o46XHnXbfw7OZnKJZL/P1tNzA6NoKqb8D6PgKHEBaURHoehbDCbbd9gn37X2bDpnV88UufwzoHqQT+7HOoaWyitrkVLl/Krrb9zJ0oGt5QRyaEcOf9UxAdGHmBjQsHWfoXHyV8cjWipRlPKgYGD5BM1vCFO+6GZIon/6OX8tAQcngMhoewpRJEBhmPIRctpHCwn/dd0cFl13wMrOXLK2+mv/9lZr7tHPTEVkR9I7GrO/h1ajODmd3U1sczUIaLgO5TTGTHqs/FD/orSbkuM9oQfuNDv/SXjE90Yf9eZCKBiyL8RJJIawyOWLYIfX3kM+MYKampqwUH+XQa75JlpHJFqERUprWjwEmHiMplVMzHZPMEs8/lUfUin/vZB6NUmw5MiQ8/93H9yPIuvDXdRKcmoSeqP6Ezu2PKZ7A0wtN7fumob8EVCtB/ELGnn2j3HogilLFUtmwBKVn34rM8tuZRlJAoId2/r32M9V+7B/bsp7JrF0pHUK4Iu3cfav8BXP8ArhJCfROPbX+Egit6QitbyOs+gDUcv6B7VQkde0iXvOdCz5lEQnghJVASRschMhD4kM0hsjlsLIYsVyARJ+EH2GSqeg9O1CVrSNbUgDWIMMRpjRjPQK6Ai8VgPIPQEXiIksuaREp4UcXs88bYAUD38RucV7dANxaH6Hsq3Km17QviTvQNb7QklVA1NVXtaQ3xOCTjiEQcbS1mZJQl8xZz6eJlmFIZU6pw2bsu5rxzFhANDxN5CpGIQzIBnoeINChJ0NxC3iuyfWSDjSUd2rjVfd2Ey7vwTtRivmYUWr4SRS9Ga/vDVFKJrYMb7R69H2/GTGxrC0xqh2mTcb6H8CRy8TsoRJpoLI0ZS1MZHqQyPIQeOUKUTlPwfdR570Q4B4k4TJ8Ck9oxzc1w1jli/eg6DowflF7kozUPAayZc+L28jVbyv4ncHRD6gK7O+4FH89GlbgvPbds9l8J/fIOZE3tsYkcGIOqr8N/+1mMYpCtrSRnTEdOnAhTJzPSUkvTBUuQQYALNRhbrYuoZm21eIG4Y92nosPRPl8UvbV9n9FfpAvJ3564oZHHiU+uowe173aGKkVzd1Ojpx55/n7T57aL+Ky5mCMjiMiCNmAsplDEC2IMmDJf+dVD9KmI/Q1xvrn6R6zfsxWlYphiqQreOAgjotFRgsVLxC8GHnFr+39LUvqUQns7QMeck5uYnOgm0dWFeAiCxrbgWR0L586Mz9cPd2704k9sdtHAALKp8Wj9Aw6HH0+wbsPjPL3+CaxzzHn7XK5YcTXOVIkCEEVEY2PEF58v9s6wfPjhRVrX5INwRKza9ll90+nriY/2xXRjz7qL+bXNwTP5ShhcNOVK7rvq36S3ZrMr79mNV1t/tJwWVRKpWlAKrAUEUS5b1ZpzuFIZUywSX3Ihh870xQ29S/WA3ROIYrB1aF/47mXnU+7twHKSQ+ATj1XWVKW09iYOp5aYXQ0NwbU7R3aYlwbXc+HFN8ra1EQR7d+HzeYQkUE4iIpFTLGAKRYx+RyEIeTz2EwGVVNLcNnlbK07KD790xXRIbMv8KNgeGQovOzwXQz1zUZwMe5kh24nPZk7lhHfdqe8qaXduz9bDPWU+Bny1vd8U17SeAns6Hfs3kWYzeAi/V/BT4D0A/zWCTB7tijPqOPhnQ/wraduj6JE2ZfGHztySK840M0melCc4ojx1EaLR0m8/U75Nw0T/PuMq+hyHrn0zPeKjnd8WixsPI/6UgKyZQi1QwiIB4L6mDvspcXagV+7ni1fF9tGtkb1ddIPyzJ9ZDC64mA3G09UMpy24e4fLPEl+ammdu9bvkRn8qEUDjG1fgpntS1gWuMs6uMtWGdIlwbZO/oSu4a2MFzMEMQwyXjcz+f12NiQWXGgm02vF/zrHq8vXIW/+ZPoM74oP1c/SX01Jr0QZz1jKujoaJg/liMkSAW+J1EisEY4VSxEucywWTFwBxveCPhTGu6+8hz+JXbhKvy+W9zT/judFEkuMRHa4UvfC/C9gMDz8X0fKX2E9IgiaUPrRCFvw/FD5qrDd/I0XXj9bwD86yZwlISjCy/bze+CBW6CSKl3RRodaifDyBJGjrJ2hBFUQue0hVLRqvxIdM3wl3mULjzeIPjTseQT9CDpxLTdLn+RaPauQosQ8IQU1bhfVVIUORuUBvVNY19jFTfi8wD6rbGlPLrr4gCppjb5VFDrzyNyWgihcFXw1ndBaVjflbvXff50gj99a9aOauUau54zY81qo59QjS7C4rAuRhCORT8rfN1+8KhszKluYd4UH/jjJXDVH8y9jEaz3Qt4/LWD0OBiYdbsKKXtlVyNBhxrTj7L/i8sjasdXnCjvDVxu3Kxm2WJ6zj3D1Z6MxbsbwIJCeDdKG9W13PpfwP/Fgb+Wr7Vdfq28n96OXWcJh/7//MWPv8JG64hYBrRgYIAAAAASUVORK5CYII=">
+
+<link rel="stylesheet" href="./assets/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="./assets/css/app-v3440.css">
+<link rel="stylesheet" href="./assets/css/mobile.css">
+<link rel="stylesheet" href="./assets/css/farm-info.css">
+<link rel="stylesheet" href="./assets/css/help.css">
+<link rel="stylesheet" href="./assets/css/desktop.css">
+<link rel="stylesheet" href="./assets/css/geo.css">
+<link rel="stylesheet" href="./assets/css/ui.css">
+<link rel="stylesheet" href="./assets/css/workspace.css">
+<style id="critical-mobile-map-first">
+/* V3.4.40 MOBILE MAP-FIRST: critical layout. No fixed-height information stack above the map. */
+@media (max-width: 1024px) {
+  html,body{height:100%;overflow:hidden!important}
+  body .app{height:100dvh!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+  body .app>.topbar,body .app>.metrics,body .app>.cloud-status-row,body .app>.metric-intro,body .app>.metrics-clickable{display:none!important}
+  body .app>.layout{display:flex!important;flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important;flex-direction:column!important}
+  body .app .map-area{display:flex!important;flex:1 1 0!important;min-height:0!important;min-width:0!important;height:auto!important;padding:0 0 calc(58px + env(safe-area-inset-bottom,0px))!important;overflow:hidden!important}
+  body .app .map-toolbar,body .app .layer-controls,body .app .map-footer{display:none!important}
+  body .app .maps{display:grid!important;flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+  body .app .map-pane{min-height:0!important;height:100%!important}
+  body .app .map{height:100%!important}
+  body .mobile-map-quick{display:flex!important;position:fixed!important;top:calc(8px + env(safe-area-inset-top,0px))!important;left:8px!important;right:8px!important;z-index:8900!important;flex-wrap:nowrap!important}
+  body .mobile-map-quick button{font-size:clamp(10px,2.9vw,13px)!important;padding:7px 6px!important;min-width:0!important}
+  body .mobile-floating-panel{top:calc(53px + env(safe-area-inset-top,0px))!important;max-height:calc(100dvh - 125px - env(safe-area-inset-bottom,0px))!important}
+  body .app .map-label{top:calc(56px + env(safe-area-inset-top,0px))!important;left:7px!important}
+  body .mobile-dock{bottom:0!important;height:calc(58px + env(safe-area-inset-bottom,0px))!important;z-index:9050!important}
+  body .map-quick-controls{bottom:calc(69px + env(safe-area-inset-bottom,0px))!important}
+  body.pig-mobile-focus .mobile-map-quick,body.pig-mobile-focus .mobile-dock{display:none!important}
+  body.pig-mobile-focus .map-area{padding-bottom:0!important}
+  body.pig-mobile-focus .map-label{top:calc(55px + env(safe-area-inset-top,0px))!important}
+}
+
+/* V3.4.40: rotating an iPhone must not leave controls under the system status bar. */
+@media (max-width:1024px) {
+ body{--pig-safe-top:max(env(safe-area-inset-top, 0px), 42px)}
+ body .mobile-map-quick{top:calc(var(--pig-safe-top) + 6px)!important;max-width:calc(100vw - 16px);box-sizing:border-box}
+ body .mobile-floating-panel{top:calc(var(--pig-safe-top) + 51px)!important;max-height:calc(100dvh - var(--pig-safe-top) - 125px)!important}
+ body .app .map-label{top:calc(var(--pig-safe-top) + 54px)!important}
+ body .app{height:var(--pig-viewport-height, 100dvh)!important}
+ .photo-label-control{display:flex;align-items:center;gap:9px;padding:10px 4px;font-size:13px;font-weight:650}
+ .photo-label-control input{width:19px;height:19px;flex:none}
+}
+@media (max-width:1024px) and (orientation:landscape){
+ body{--pig-safe-top:max(env(safe-area-inset-top, 0px), 4px)}
+ body .mobile-map-quick{top:calc(var(--pig-safe-top) + 4px)!important}
+ body .mobile-floating-panel{top:calc(var(--pig-safe-top) + 45px)!important}
+ body .app .map-label{top:calc(var(--pig-safe-top) + 50px)!important}
+}
+
+/* V3.4.40: one floating search field, a genuinely draggable drawer above the map. */
+@media(max-width:1024px){
+ body .mobile-map-quick{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto!important;align-items:center!important;gap:5px!important;pointer-events:auto!important}
+ body .mobile-search-inline{display:flex!important;min-width:0!important;align-items:center!important;position:relative!important;border:1px solid #a8c6b8!important;border-radius:999px!important;background:#fffffff5!important;box-shadow:0 3px 12px #173c3930!important;height:39px!important;overflow:hidden!important}
+ body .mobile-search-inline input{min-width:0!important;width:100%!important;flex:1!important;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;padding:8px 4px 8px 12px!important;height:37px!important;font-size:16px!important;color:#173e38!important}
+ body .mobile-search-inline button{border:0!important;box-shadow:none!important;background:transparent!important;flex:none!important;font-size:21px!important;min-width:36px!important;height:37px!important;padding:0 6px!important}
+ body .mobile-map-quick>button{font-size:11px!important;padding:6px 7px!important;min-height:37px!important}
+ body.pig-drawer-open #sidebar{z-index:9300!important;pointer-events:auto!important;visibility:visible!important;transform:translate3d(0,0,0)}
+ body.pig-drawer-open #sidebar.pig-drawer-dragging{transition:none!important}
+ body #sidebar{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;height:min(70dvh,620px)!important;max-height:calc(100dvh - var(--pig-safe-top,42px) - 85px)!important;overscroll-behavior:contain!important}
+ body #sidebar .mobile-drawer-handle{height:48px!important;min-height:48px!important;touch-action:none!important;cursor:grab!important}
+ body #sidebar .mobile-drawer-handle small{font-size:12px!important}
+ body #sidebar .farm-list{touch-action:pan-y!important;overscroll-behavior:contain!important;overflow-y:auto!important}
+ body .mobile-drawer-scrim{z-index:9000!important;touch-action:none!important}
+ body .mobile-dock{z-index:9150!important}
+}
+
+@media(max-width:1024px){body.pig-drawer-open .mobile-map-quick{z-index:9400!important}body.pig-drawer-open .mobile-map-quick .mobile-search-inline{pointer-events:auto!important}}
+
+/* V3.4.40: search is a FULL-WIDTH FIRST ROW; tools are a SECOND ROW.
+   Zoom belongs BELOW both rows; never overlap controls or status bar. */
+@media (max-width:1024px){
+ body .mobile-map-quick{
+   display:grid!important;
+   grid-template-columns:repeat(3,minmax(0,1fr))!important;
+   grid-template-rows:39px 37px!important;
+   row-gap:8px!important;column-gap:6px!important;
+   align-items:stretch!important;
+   top:calc(var(--pig-safe-top,42px) + 6px)!important;
+   left:8px!important;right:8px!important;
+ }
+ body .mobile-map-quick .mobile-search-inline{
+   grid-column:1/-1!important;grid-row:1!important;width:100%!important;
+   box-sizing:border-box!important;margin:0!important;
+ }
+ body .mobile-map-quick>#mobileStatsToggle{grid-column:1!important;grid-row:2!important}
+ body .mobile-map-quick>#mobileLayersToggle{grid-column:2!important;grid-row:2!important}
+ body .mobile-map-quick>#mobileImmersiveToggle{grid-column:3!important;grid-row:2!important}
+ body .mobile-map-quick>button{width:100%!important;height:37px!important;min-width:0!important;padding:5px 3px!important}
+ body .mobile-floating-panel{top:calc(var(--pig-safe-top,42px) + 100px)!important;
+   max-height:calc(100dvh - var(--pig-safe-top,42px) - 170px)!important}
+ body .map-pane .leaflet-top.leaflet-left,
+ body .map .leaflet-top.leaflet-left{top:calc(var(--pig-safe-top,42px) + 100px)!important;left:8px!important}
+ body .app .map-label{top:calc(var(--pig-safe-top,42px) + 198px)!important;left:8px!important}
+}
+@media (max-width:1024px) and (orientation:landscape){
+ body .mobile-map-quick{top:calc(var(--pig-safe-top,4px) + 4px)!important}
+ body .map-pane .leaflet-top.leaflet-left,
+ body .map .leaflet-top.leaflet-left{top:calc(var(--pig-safe-top,4px) + 98px)!important}
+ body .app .map-label{top:calc(var(--pig-safe-top,4px) + 190px)!important}
+ body .mobile-floating-panel{top:calc(var(--pig-safe-top,4px) + 98px)!important}
+}
+</style>
+<script src="./data/f03-y112-yunlin.js"></script>
+<script src="./data/legacy-farms.js"></script>
+<script defer src="./assets/vendor/leaflet/leaflet.js"></script>
+<script src="./data/f03-indexed/index.js"></script>
+<script src="./assets/js/f03-services.js"></script>
+<script src="./assets/js/f03-county.js"></script>
+<script src="./assets/js/pig-core.js"></script>
+<script src="./assets/js/cloud-config.js"></script>
+<script src="./assets/js/address-lookup.js"></script>
+<script src="./assets/js/community-v3440.js"></script>
+<script src="./assets/js/health.js"></script>
+<script src="./assets/js/app-v3440.js"></script>
+<script src="./assets/js/mobile.js"></script>
+<script src="./assets/js/mobile-viewport.js"></script>
+<script defer src="./assets/js/geo.js"></script>
+<script defer src="./assets/js/help.js"></script>
+<script defer src="./assets/js/desktop.js"></script>
+<script defer src="./assets/js/ui.js"></script>
+
+</head><body data-release="V3.4.40">
+<div class="app">
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"><img width="44" height="44" alt="" src="data:image/webp;base64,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"></span><span><b>豬場地圖查核</b><small>雙圖層人工判讀 · V3.4.40</small></span></div>
+  <div class="topsearch"><input id="search" type="search" placeholder="搜尋豬場名稱、地址、鄉鎮、舊版ID…" autocomplete="off"><span>⌕</span></div>
+  <div class="head-actions"><button id="cloudLoginQuick" class="login-quick" type="button" aria-label="使用 Google 帳號登入">Google 登入</button><button id="cloudOpen" class="quiet" title="新增、編輯、送審及查核豬場">☁ 豬場／送審</button><button id="saveNow" title="寫入並讀回確認" class="quiet">✓ 立即儲存</button><details class="desktop-tools-menu" id="desktopToolsMenu"><summary aria-label="開啟系統工具">☰ 系統工具</summary><div class="desktop-tools-popover"><button id="helpOpenTop" type="button" class="help-entry" aria-label="開啟系統使用說明" title="新手教學與使用操作說明">❔ 使用說明</button><button id="headATIS" class="quiet">↗ ATIS 航照</button><button id="dataHealthOpen" title="測試本機資料儲存並查看安全副本" class="quiet">資料健檢</button><button id="authDiagDesktop" type="button" class="quiet" onclick="window.open('./firebase-auth-diagnostic.html','_blank','noopener')">登入與權限診斷</button><button id="backupTop" class="primary">↓ 備份</button></div></details></div>
+</header>
+<div class="cloud-status-row"><div id="cloudStatus" class="cloud-status" role="status">共同編輯連線準備中…</div><button id="cloudPendingShortcut" type="button" hidden title="開啟待審核定">待審讀取中…</button></div>
+<div class="metric-intro"><strong>豬場資料總覽</strong><span>點擊數字即可追查詳細紀錄</span></div>
+<div class="metrics metrics-clickable" aria-label="資料統計（點擊數字查看明細）">
+  <button type="button" class="metric-link" data-stat-view="all" aria-haspopup="dialog" aria-controls="statExplorer" title="查看全部豬場明細"><b id="nAll">—</b><span>已匯入總數</span></button>
+  <button type="button" class="metric-link" data-stat-view="located" aria-haspopup="dialog" aria-controls="statExplorer" title="查看已有座標的豬場"><b id="nMapped">—</b><span>有座標</span></button>
+  <button type="button" class="metric-link" data-stat-view="missing" aria-haspopup="dialog" aria-controls="statExplorer" title="查看待定位豬場"><b id="nUnmapped">—</b><span>待定位</span></button>
+  <button type="button" class="metric-link" data-stat-view="approved" aria-haspopup="dialog" aria-controls="statExplorer" title="查看核定紀錄"><b id="nApproved">—</b><span>全部核定</span></button>
+  <button type="button" class="metric-link" data-stat-view="audited" aria-haspopup="dialog" aria-controls="statExplorer" title="查看人工已查地塊"><b id="nAudited">0</b><span>已查地塊</span></button>
+  <span class="system-state" id="saveState">資料載入中</span>
+</div>
+<section id="statExplorer" class="stat-explorer" hidden role="dialog" aria-modal="true" aria-labelledby="statExplorerTitle">
+  <div class="stat-explorer-head"><div><h2 id="statExplorerTitle">統計明細</h2><small id="statExplorerCount">資料查詢</small></div><button id="statExplorerClose" type="button" aria-label="關閉統計明細">✕ 關閉</button></div>
+  <div class="stat-explorer-tools"><input id="statExplorerSearch" type="search" placeholder="搜尋場名、地址、鄉鎮、備註" aria-label="搜尋統計明細"><select id="statExplorerDecision" aria-label="篩選查核結果" hidden><option value="all">全部查核結果</option><option value="pig">豬場</option><option value="maybe">疑似豬場</option><option value="other">非豬場</option></select></div>
+  <div id="statExplorerList" class="stat-explorer-list" role="list"></div>
+  <div class="stat-explorer-foot">點選有座標的紀錄會在地圖定位；待定位紀錄可直接進入編輯補上座標。查核紀錄可以開啟原本的查核面板。</div>
+</section><div id="statExplorerScrim" class="stat-explorer-scrim" hidden></div>
+<div id="mobileDrawerScrim" class="mobile-drawer-scrim" hidden></div>
+<div id="mobileSelectedFarm" class="mobile-selected-farm" role="status" hidden><span class="mobile-selected-copy"><button type="button" id="mobileSelectedName">選取豬場</button><small id="mobileSelectedCoords">位置資訊</small></span><button id="mobileSelectedInfo" type="button" aria-label="查看選取豬場詳細資料">ⓘ 資訊</button><button id="mobileSelectedDismiss" type="button" aria-label="收起選取資訊">✕</button></div>
+<div id="mobileMapQuick" class="mobile-map-quick" aria-label="手機地圖快捷工具">
+  <div class="mobile-search-inline" role="search"><input id="mobileQuickSearch" type="search" placeholder="搜尋豬場、地址、鄉鎮" autocomplete="off" aria-label="搜尋豬場，輸入時展開清單" aria-controls="sidebar"><button id="mobileSearchToggle" type="button" aria-label="搜尋並開啟豬場清單" title="搜尋豬場">⌕</button></div>
+  <button id="mobileStatsToggle" type="button" aria-expanded="false" aria-controls="mobileStatsPanel">▥ 統計</button>
+  <button id="mobileLayersToggle" type="button" aria-expanded="false" aria-controls="mobileLayersPanel">▧ 圖層</button>
+  <button id="mobileImmersiveToggle" type="button" aria-pressed="false">⛶ 專注地圖</button>
+</div>
+<section id="mobileStatsPanel" class="mobile-floating-panel mobile-stats-panel" aria-label="豬場統計" hidden>
+ <div class="mobile-panel-head"><strong>豬場資料統計</strong><button type="button" id="mobileStatsClose" aria-label="關閉統計">✕</button></div>
+ <div id="mobileStatsLinks" class="mobile-stats-links"></div>
+</section>
+<section id="mobileLayersPanel" class="mobile-floating-panel mobile-layers-panel" aria-label="圖層設定" hidden>
+ <div class="mobile-panel-head"><strong>地圖圖層</strong><button type="button" id="mobileLayersClose" aria-label="關閉圖層設定">✕</button></div>
+ <div class="mobile-layer-actions"><button type="button" data-mobile-layer-view="both">雙圖對照</button><button type="button" data-mobile-layer-view="survey">盤查圖</button><button type="button" data-mobile-layer-view="aerial">正射影像</button></div>
+ <div id="mobileLayerSettings" class="mobile-layer-settings"><label class="photo-label-control"><input id="photoPlaceLabels" type="checkbox" checked> 正射影像顯示地名、道路與地標</label></div>
+</section>
+<div id="mobileFocusBar" class="mobile-focus-bar" hidden><button type="button" id="mobileFocusExit">← 退出專注地圖</button><button type="button" id="mobileFocusLocate">⌖ 定位</button><button type="button" id="mobileFocusLayers">▧ 圖層</button></div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="section"><div class="mobile-drawer-handle" id="mobileDrawerHandle" aria-label="拖曳此處可收起豬場清單"><span></span><small>向下滑收起清單</small></div><div class="section-head"><button id="desktopSidebarHide" type="button" class="desktop-sidebar-hide" title="收起豬場清單">☰ 收起</button><h2>豬場清單</h2><button id="mobileDrawerClose" class="mobile-drawer-close" type="button" aria-label="關閉豬場清單">✕</button><span id="resultCount">0 筆</span></div>
+      <div class="filters" aria-label="豬場清單篩選">
+       <label class="filter-county-label"><span class="sr-only">縣市</span><select id="filterCounty" title="縣市篩選，預設全台灣" aria-label="縣市篩選"><option value="all" selected>全台灣（全部縣市）</option></select></label>
+       <label class="filter-town-label"><span class="sr-only">鄉鎮</span><select id="filterTown" title="鄉鎮篩選" aria-label="鄉鎮篩選"><option value="all" selected>全部鄉鎮</option></select></label>
+       <label class="filter-review-label"><span class="sr-only">查核狀態</span><select id="filterReview" title="查核狀態" aria-label="查核狀態"><option value="all">全部狀態</option><option value="located">有座標</option><option value="missing">待定位</option><option value="approved">全部核定</option><option value="pending">尚未核定</option><option value="pig">判定豬場</option><option value="maybe">疑似豬場</option></select></label></div>
+      <div class="side-note">原始 <b>315 筆</b>皆為雲林縣資料；其他縣市可後續新增或匯入。點場名直接在兩張地圖醒目定位；按旁邊「編輯」才修改資料。標示不等於核定。</div>
+      <div class="desktop-only desktop-list-settings"><button id="desktopListDensity" type="button" aria-pressed="true">精簡清單</button><button id="desktopListHelp" type="button" aria-controls="desktopListNote" aria-expanded="false">清單說明</button></div><div id="desktopListNote" class="desktop-only desktop-list-note" hidden>點選場名定位，編輯按鈕開啟詳細資料。原始名冊為雲林縣315筆；全臺圖資並非全臺豬場名冊。</div><div id="farmList" class="farm-list" role="list"></div>
+    </div>
+    <div class="sidefooter"><button id="importButton" title="匯入豬場名冊、標記或備份，不是 F03 畜牧用地">↑ 豬場資料</button><button id="exportCsv">↓ CSV</button><button id="exportGeo" title="只匯出豬場座標或人工圈選，不包含橘色 F03 畜牧用地">↓ 豬場標記 GeoJSON</button><input id="importFile" type="file" accept=".json,.geojson,application/json,application/geo+json" hidden></div>
+  </aside>
+  <div id="desktopResize" class="desktop-only desktop-resize" role="separator" tabindex="0" aria-label="調整豬場清單寬度" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="460" aria-valuenow="310"></div>
+  <main class="map-area">
+   <div id="previewNotice" class="preview-notice" hidden role="status"><b>這是 ChatGPT 的預覽頁面。</b> 外部地圖圖片可能被限制。請將正式版上傳 GitHub Pages 後開啟測試；本地的豬場資料與座標不受影響。</div>
+    <div class="map-toolbar"><button type="button" id="desktopSidebarToggle" class="desktop-sidebar-toggle" aria-controls="sidebar" aria-expanded="true" title="收起或展開豬場清單">☰ 清單</button>
+      <div class="toolbar-group"><button id="modeBoth" class="tab active" data-view="both">雙圖對照</button><button id="modeSurvey" class="tab" data-view="survey">盤查圖</button><button id="modeAerial" class="tab" data-view="aerial">正射影像</button></div>
+      <div class="toolbar-group tools primary-tools">
+        <button id="toolBrowse" data-tool="browse" class="tab active" type="button">☞ 瀏覽</button>
+        <button id="toolInspect" data-tool="inspect" class="tab" type="button">◎ 查核</button>
+        <button id="toolPoint" data-tool="point" class="tab" type="button">＋ 標記點</button>
+        <button id="workbenchOpen" type="button" class="tab workbench-primary" aria-expanded="false" aria-controls="workbench">▦ 盤查工作台</button>
+        <button id="extraToolsToggle" type="button" class="tab" aria-expanded="false" aria-controls="extraTools">⋯ 更多</button>
+      </div>
+    </div>
+    <div class="desktop-only desktop-map-actions"><button id="desktopLayersToggle" type="button" aria-controls="desktopLayerPanel" aria-expanded="false">▧ 圖層</button><button id="desktopLocate" type="button" title="定位我的位置">⌖ 定位</button><button id="desktopFocus" type="button" aria-pressed="false">⛶ 專注</button><button id="desktopFullscreen" type="button" aria-pressed="false">全螢幕</button></div>
+    <div id="extraTools" class="extra-tools" hidden aria-label="進階地圖工具">
+<button id="authDiagMore" type="button" class="quiet" onclick="window.open('./firebase-auth-diagnostic.html','_blank','noopener')">登入與權限診斷</button><button id="helpOpenMore" class="tab" type="button">❔ 系統使用說明</button>
+      <button id="installPwa" class="tab" type="button" title="將豬場查核加到手機、平板或電腦主畫面">▣ 安裝 APP</button>
+      <button id="toolPoly" data-tool="poly" class="tab" type="button">⬡ 圈選場區</button>
+      <button id="inspectCenter" class="tab" type="button">⌖ 查核地圖中心</button>
+      <button id="addCenter" class="tab" type="button">⊕ 中心加點</button>
+      <span class="extra-tools-tip">圈選及中心操作適合精確定位；一般盤查先使用「盤查工作台」。</span>
+    </div>
+    <div class="sr-only" hidden aria-hidden="true"><button id="zoneOpen" type="button" tabindex="-1"></button><button id="queueOpen" type="button" tabindex="-1"></button><button id="auditHistoryOpen" type="button" tabindex="-1"></button></div>
+    <details class="workflow-strip" id="desktopWorkflow"><summary>▤ 盤查進度與比對</summary><div class="workflow-inner"><span id="workflowSummary" role="status">尚未選擇盤查工作區</span><button id="f03MatchOpen" type="button" class="tab" title="用內建民國112年 F03 多邊形，純讀取比對原有豬場座標，不修改任何核定狀態">▤ F03 × 舊場</button><button id="quickContinue" type="button">開始盤查</button></div></details>
+    <div class="layer-controls" id="desktopLayerPanel"><div class="desktop-only desktop-layer-heading"><strong>地圖圖層</strong><button id="desktopLayersClose" type="button" aria-label="關閉圖層">✕</button></div>
+      <label><input type="checkbox" id="showF03" checked> <span class="mini-dot orange"></span> 兩側顯示畜牧使用</label><button id="f03QuickStatus" type="button" class="f03-quick-status" title="點擊重新載入 F03 圖層">F03 地塊載入中</button>
+      <select id="f03Year" title="盤查年度"><option value="4">112 年</option><option value="5">111 年</option></select>
+      <label class="opacity-label">透明度 <input id="opacity" type="range" min="15" max="100" value="70"><span id="opacityLabel">70%</span></label>
+
+      <button id="goTaiwan" class="desktop-only" type="button" title="改用全臺官方線上圖資並縮放至概覽">◎ 全臺線上概覽</button><div id="desktopPrimarySource" class="desktop-only desktop-primary-source"><label for="f03Source">F03 圖資來源</label></div><span id="geoLocationStatus" class="sr-only" role="status" aria-live="polite"></span>
+      <details class="layer-details"><summary>圖層設定</summary>
+        <div class="layer-advanced-inner"><span id="f03YearInfo" class="f03-year-info" role="status">112年內建地塊準備中</span><span class="layer-info" id="gisInfo" role="status">F03 等待載入</span>
+          <button id="retryMaps" class="small" title="重新載入官方電子地圖與正射影像">↻ 重試地圖</button>
+          <button id="backupMaps" class="small" title="使用開放備援圖資">切換備援底圖</button>
+          <button id="f03Diag" type="button" class="small" title="獨立測試 F03 向量圖磚">F03 測試</button>
+          <button id="f03Reload" type="button" class="small" title="重試目前視窗的 F03 橘色圖磚，不更動任何豬場資料">↻ 重載橘色圖層</button>
+          <label class="small"><input type="checkbox" id="f03SnapshotFirst" checked> 使用內建官方圖磚快照優先</label><button id="countyF03Open" type="button" class="small">全臺 F03 縣市資料庫</button>
+          <button id="f03Coverage" type="button" class="small" title="依官方索引檢查目前視窗正確來源倍率及快照">檢查橘色缺口</button>
+          <span class="small" title="橘色＝原生向量、官方面或離線實際輪廓；土褐色＝官方低倍率參考向量，不可據以核定邊界">橘色＝實際來源輪廓；土褐色＝官方低倍率參考。依官方索引自動選擇已發布的來源倍率（含較低倍率），不作精確邊界。</span>
+          <button id="diagOpen" class="small" type="button">圖資診斷</button>
+          <button id="goTuku" class="small">⌖ 虎尾土庫</button>
+          <button id="goUserAtis" class="small">⌖ 原 ATIS 位置</button>
+          <span class="legend">🔵 未核定　🟢 已核定</span>
+        </div>
+        <div class="offline-f03-controls" aria-label="F03 地塊來源與離線匯入">
+          <b>F03 地塊資料來源</b> <span style="font-size:12px;color:#20694d">✓ 已內建112年雲林縣地塊，毋須自行擷取</span>
+          <div class="offline-f03-row"><label for="f03Source" id="f03AdvancedSourceLabel">顯示來源</label>
+            <select id="f03Source"><option value="builtin">離線：112年雲林畜牧用地</option><option value="online">全臺官方索引／快照＋縣市原始輪廓</option><option value="offline">另行匯入 GeoJSON（進階）</option></select>
+            <button type="button" class="small" id="f03Import">↑ 匯入 F03 橘色地塊</button><button type="button" class="small" id="f03Collect">◎ 擷取官方地塊</button>
+            <input id="f03LocalFile" type="file" accept=".geojson,.json,application/json,application/geo+json" hidden>
+          </div>
+          <label><input type="checkbox" id="f03ConfirmSource"> 我確認檔案為目前所選「111／112 年 F03 畜牧使用」圖層，且有合法使用權</label>
+          <div class="offline-f03-row"><button type="button" class="small" id="f03Export">↓ 匯出 F03 地塊</button><button type="button" class="small" id="f03Locate">◎ 定位匯入範圍</button><button type="button" class="small" id="f03Remove">移除自行匯入的圖資</button></div>
+          <div class="offline-status" role="status" id="f03OfflineStatus">內建112年雲林縣 F03 地塊準備中；無須自行匯入。</div>
+          <details class="f03-year-guide"><summary>113／114年官方盤查成果與可用圖層</summary>
+            <p>官方已完成民國113年（2024）、114年（2025）盤查並公布成果；但目前查核到的可取得 F03 向量／原始面服務僅列出111、112年。本系統尚未取得113、114年可完整內建的畜牧地塊 GeoJSON，不會用112年偽裝成較新年度。</p>
+            <p><a href="https://map.moa.gov.tw/" target="_blank" rel="noopener noreferrer">農業部農地資源盤查圖臺</a> · <a href="https://www.moa.gov.tw/ws.php?id=2517524" target="_blank" rel="noopener noreferrer">114年成果公告</a></p>
+          </details>
+          <p><strong>注意：左側清單最下方的「豬場標記 GeoJSON」是點位資料，不能匯入這裡。F03 橘色地塊只能使用 Polygon／MultiPolygon；小範圍匯入只涵蓋該範圍。</strong></p>
+          <p>本版預先內建由使用者提供的官方查詢資料：民國112年雲林縣3,593個畜牧使用多邊形，開啟就顯示。無須擷取、裁切或匯入。擷取工作台的範圍是矩形研究區，不等同鄉鎮行政界線。僅支援 EPSG:4326（WGS84）的 GeoJSON Polygon／MultiPolygon。畜牧使用≠豬場；大型離線圖資與豬場 JSON 分開備份。</p>
+        </div>
+        <div class="audit-legend" role="group" aria-label="畜牧地塊查核狀態圖例">
+      <label title="顯示已有官方地塊輪廓或 F03 圖磚局部輪廓的人工查核結果"><input type="checkbox" id="showAuditAreas" checked> 以顏色區分查核區域</label>
+      <span><i class="swatch" style="background:#f19b36"></i> 橘色：未著色／待比對</span>
+      <span><i class="swatch" style="background:#168454"></i> 綠色：人工判豬場</span>
+      <span><i class="swatch" style="background:#e3ab34"></i> 黃色：疑似</span>
+      <span><i class="swatch" style="background:#6a86a5"></i> 藍灰：其他</span>
+      <span><i class="swatch" style="background:#8c70ad"></i> 紫色：稍後查</span>
+      <span class="legend-note" id="auditAreaStatus">尚無可著色的已查地塊</span>
+        </div>
+      </details>
+    </div>
+    <div class="map-quick-controls">
+      <label class="farm-name-toggle"><input type="checkbox" id="showFarmNames"> 顯示豬場名稱</label>
+    <div class="geo-location-controls" role="group" aria-label="裝置定位工具">
+      <button id="geoLocateNow" class="geo-locate-btn" type="button" title="定位目前裝置的位置（會先要求瀏覽器授權）" aria-label="定位我的位置">⌖ <span>我的位置</span></button>
+      <details id="geoLocationSettings" class="geo-location-settings">
+        <summary title="定位設定" aria-label="定位設定">⚙</summary>
+        <div class="geo-location-panel">
+          <label for="geoAutoLocate"><input id="geoAutoLocate" type="checkbox"> 開啟系統時優先定位我的位置</label>
+          <small>僅儲存在這台裝置。需 HTTPS 與瀏覽器定位授權；不會新增或核定豬場。</small>
+        </div>
+      </details>
+    </div>
+    </div>
+    <section class="match-panel" id="f03MatchPanel" hidden aria-label="民國112年畜牧地塊與舊豬場座標比對">
+      <div class="match-panel-head"><strong>112 年 F03 × 原有豬場座標比對</strong><button type="button" id="f03MatchClose" aria-label="關閉比對視窗">✕</button></div>
+      <div class="match-explain">系統自動使用已內建的雲林縣 112 年 F03 畜牧使用多邊形，檢查舊資料的<b>定位點（若是人工圈選，使用中心點）</b>是否位於其中。這只是空間疊合，不代表豬場營業、合法性、核定或實際地籍界線；<b>未落入不代表不是豬場</b>。比對不會變更豬場或人工查核紀錄。</div>
+      <div class="match-numbers" id="f03MatchCounts" role="status">比對準備中…</div>
+      <div class="match-summary-help" id="f03MatchPriorityCounts" role="status">最近邊界距離計算中…</div>
+      <div class="match-actions">
+       <label>結果 <select id="f03MatchFilter"><option value="all">全部</option><option value="inside">落入 F03</option><option value="not-inside">未落入 F03</option><option value="priority">優先複核</option><option value="boundary">地塊邊界附近</option><option value="outside">超出資料外框</option><option value="no-coordinate">待定位</option></select></label>
+       <label>鄉鎮 <select id="f03MatchTown"><option value="all">全部鄉鎮</option><option value="虎尾鎮">虎尾鎮</option><option value="土庫鎮">土庫鎮</option></select></label>
+       <label>搜尋 <input type="search" id="f03MatchSearch" placeholder="場名／地址"></label>
+       <label>邊界敏感度 <select id="f03MatchThreshold" title="在 F03 裡面、距輪廓線多少公尺內要優先複核"><option value="5">5 公尺</option><option value="10">10 公尺</option><option value="30">30 公尺</option></select></label>
+       <label>排序 <select id="f03MatchSort"><option value="review">複核優先</option><option value="distance">最近邊界距離</option><option value="town">鄉鎮場名</option></select></label>
+       <button type="button" id="f03MatchReview">⚑ 查看待複核</button>
+       <button type="button" id="f03MatchClearGuide" title="清除地圖上的距離參考線">清除指引</button>
+       <button type="button" id="f03MatchExport">↓ 匯出 CSV</button>
+      </div>
+      <div class="match-list" id="f03MatchList" role="list"></div>
+      <div class="match-foot" id="f03MatchFoot">資料來源：使用者提供的民國112年 F03 GeoJSON；不是較新年度、也不是最新豬場登記。點選紀錄僅定位；如需詳細資訊請點地圖名稱或「資訊」按鈕。</div>
+    </section>
+    <div class="maps both" id="maps">
+      <section class="map-pane" id="surveyPane"><div class="map-label"><b>01 畜牧使用盤查</b><small>國土測繪底圖 + F03 橘色圖層</small><small class="map-source-status" id="surveySourceStatus" role="status">正在載入底圖…</small><small id="surveyF03Status" class="f03-map-status">F03 載入中</small></div><div id="surveyMap" class="map"></div><div class="aim-reticle" aria-hidden="true"></div></section>
+      <section class="map-pane" id="aerialPane"><div class="map-label"><b>02 正射影像比對</b><small>NLSC PHOTO2 · ATIS 開啟高清</small><small class="map-source-status" id="aerialSourceStatus" role="status">正在載入影像…</small><small id="aerialF03Status" class="f03-map-status">F03 載入中</small></div><div id="aerialMap" class="map"></div><div class="aim-reticle" aria-hidden="true"></div><div id="selectedFarmCard" class="farm-selection-card" role="status" hidden><span aria-hidden="true">🎯</span><span class="selected-farm-copy"><button id="selectedFarmName" type="button" class="selected-farm-name" title="點擊名稱查看豬場詳細資料">選定豬場</button><small id="selectedFarmCoordinates">已定位</small></span><button id="selectedFarmEdit" type="button" title="查看選定豬場資訊">ⓘ 資訊</button></div></section>
+    </div>
+    <div id="mobileAimTools" class="mobile-aim-tools" aria-label="手機精準查核" hidden>
+      <button type="button" id="mobileAimMain" class="aim-main">⌖ 進入準星查核</button>
+      <button type="button" id="mobileAimClose" class="aim-close" hidden>取消</button>
+    </div>
+
+    <section id="workbench" class="workbench" hidden aria-label="盤查工作台">
+      <div class="workbench-head"><div><b>盤查工作台</b><small id="workbenchStats">工作區・未查候選・歷史查核</small></div><button type="button" id="workbenchClose" aria-label="關閉盤查工作台">✕</button></div>
+      <nav class="workbench-tabs" aria-label="盤查工作台分頁">
+        <button type="button" data-workbench-tab="zones" aria-selected="true">① 工作區</button>
+        <button type="button" data-workbench-tab="queue" aria-selected="false">② 待查候選</button>
+        <button type="button" data-workbench-tab="history" aria-selected="false">③ 查核紀錄</button>
+      </nav>
+      <div class="workbench-body">
+    <section id="zonePanel" class="zone-panel" hidden aria-label="自訂盤查工作區與進度">
+      <div class="queue-top"><strong>盤查工作區</strong><button id="zoneClose" type="button" aria-label="關閉工作區面板">✕</button></div>
+      <div class="zone-controls"><button id="zoneToHuwei" type="button">⌖ 虎尾附近</button><button id="zoneToTuku" type="button">⌖ 土庫附近</button><button id="zoneAdd" type="button" class="primary">＋ 儲存目前畫面</button></div>
+      <p class="zone-explain">工作區是你自己框選的畫面矩形，<b>不是鄉鎮行政界線或地籍範圍</b>。掃描數量只代表該次成功取得的 F03 圖磚候選片段，不代表全區畜牧場數量。</p>
+      <div class="zone-map-options"><label><input type="checkbox" id="zoneShowOutlines" checked> 地圖顯示工作區邊框</label><label><input type="checkbox" id="zoneShowCandidates" checked> 顯示目前工作區候選點</label></div>
+      <div class="zone-map-legend"><span>🟠 未查</span><span>🟢 已判讀</span><span>🟣 稍後查</span><span>⚪ 人工略過</span></div>
+      <div class="zone-list" id="zoneList"></div>
+      <div class="zone-bottom"><button type="button" id="zoneExportCsv">↓ 匯出工作區進度 CSV</button></div>
+    </section>
+    <section id="queuePanel" class="queue-panel" hidden aria-label="目前畫面的畜牧使用待查候選">
+     <div class="queue-top"><strong>未查地塊 · 逐區盤查</strong><button id="queueClose" type="button" aria-label="關閉候選清單">✕</button></div>
+     <div class="queue-controls"><button id="queueScan" type="button" class="primary">↻ 掃描目前畫面</button><label><input type="checkbox" id="queueOnlyPending" checked> 只看未查</label></div>
+     <p id="queueStatus" class="queue-summary" role="status">請先放大至 Z13 以上，按「掃描目前畫面」。</p>
+     <div id="queueSummary" class="queue-summary">尚未掃描</div>
+     <div class="queue-list" id="queueList"></div>
+     <div class="queue-note">來源：F03 112／111年向量圖磚。每一列是地圖圖磚內的局部片段，不保證代表唯一、完整土地，也不代表豬場；只列出掃描成功且能取得片段內點的位置。</div>
+     <div class="queue-bottom"><button id="queueNext" type="button" class="primary">查看下一處待查</button></div>
+    </section>
+    <section id="auditHistory" class="audit-history" hidden aria-label="已查核地點清單"><div class="audit-top"><b>人工查核紀錄</b><button id="auditHistoryClose" type="button">✕</button></div><div id="auditHistoryList" class="audit-history-list"></div></section>
+      </div>
+    </section>
+    <section id="auditPanel" class="audit-panel" hidden aria-label="畜牧地塊人工查核">
+      <div class="audit-top"><div class="audit-heading"><b>確認這塊土地的用途</b><span class="audit-peek-title">地圖預覽中</span></div><div class="audit-sheet-controls"><button type="button" id="auditRemove" class="audit-remove" hidden>✕ 刪除本機標記</button><button id="auditSheetToggle" type="button" aria-expanded="true" aria-controls="auditPos" title="暫時收起面板以查看航照">收起</button><button id="auditClose" type="button" aria-label="關閉查核面板">✕</button></div></div>
+      <p class="audit-quick-hint">先查看左右地圖，再選擇下方「確認豬場／疑似豬場／非豬場」；需要找舊紀錄時再展開比對。</p><p class="subtle" id="auditPos">—</p><p id="auditState">等待官方地塊資料…</p><p id="auditDecision"></p>
+      <div id="auditSnapReview" class="audit-snap-review" hidden>
+        <div id="auditSnapInfo">附近找到橘色片段，請人工確認是否是你要查的地塊。</div>
+        <button type="button" id="auditSnapConfirm">確認使用此附近橘色區塊</button>
+      </div>
+      <div id="auditSavingNote" class="audit-saving-note" role="status" aria-live="polite"></div>
+      <div id="auditPreviewBox" class="audit-preview-box" hidden><p id="auditPreviewStatus" class="audit-preview-status">目前選取輪廓（只供預覽）</p><button id="auditFocus" type="button">⌖ 定位輪廓</button></div>
+      <div class="audit-decision-hero" aria-label="快速判定">
+        <strong>第 1 步｜選擇查核結果</strong>
+        <p>確認是豬場或疑似豬場時，接著填寫／連結豬場；非豬場只保存查核紀錄。</p>
+      </div>
+      <div id="auditActions" class="audit-actions" hidden><button class="primary" type="button" data-audit="pig">✓ 確認豬場</button><button type="button" data-audit="maybe">？疑似豬場</button><button type="button" data-audit="other">✕ 非豬場</button><button type="button" data-audit="defer">稍後查</button></div>
+      <p class="audit-decision-help">需要補充備註、查看鄰近紀錄或比對舊場時，再展開下方進階資訊。</p>
+      <button type="button" id="auditAdvancedToggle" class="audit-advanced-toggle" aria-expanded="false" aria-controls="auditAdvancedBody">⌄ 展開附近查核與既有豬場比對</button>
+      <div id="auditAdvancedBody" hidden>
+      <div id="auditNearbyBox" class="audit-nearby-box" hidden>
+        <div class="audit-nearby-title"><span>附近已查核位置</span><small>僅提示，不自動關聯</small></div>
+        <div id="auditNearbyList" class="audit-nearby-list"></div>
+        <p class="audit-nearby-warning">附近有查核記錄不一定是同一場區；請自行比對輪廓及影像。</p>
+      </div>
+      <div class="match-head"><b>比對既有豬場</b><span class="subtle">僅人工關聯，不更改舊資料</span></div>
+      <label for="auditMatchSearch">搜尋場名／地址／鄉鎮／舊版 ID</label>
+      <input id="auditMatchSearch" type="search" placeholder="空白時顯示附近 300 公尺紀錄" autocomplete="off" maxlength="100">
+      <select id="auditNeighbors" class="sr-only" aria-label="目前關聯的舊豬場"><option value="">新標記</option></select>
+      <div id="auditMatches" class="audit-match-list" aria-live="polite"></div>
+      <div id="auditLinked" class="audit-match-linked" hidden></div>
+      <div id="auditMatchActions" class="audit-match-actions"><button type="button" id="auditUnlink" hidden>取消關聯／改建新標記</button><button type="button" id="auditOpenRecord" hidden>查看舊場資料</button></div>
+      <p id="nearbyInfo" class="subtle"></p>
+      </div>
+      <label for="auditRemarks">人工判讀備註</label><textarea id="auditRemarks" rows="2" maxlength="1000" placeholder="例如：疑似長條豬舍、已用 ATIS 比對、影像年份…"></textarea>
+      <div class="audit-actions"><button id="repairAuditShape" type="button" hidden>補抓官方地塊輪廓</button><button type="button" id="auditATIS">↗ ATIS 同座標</button><button type="button" id="auditMakePoint">＋ 直接標記點</button><button type="button" id="auditManual">＋ 人工查核記號</button></div>
+
+      <div class="audit-next-row"><button type="button" id="auditNextCandidate">下一處未查</button><button type="button" id="queueSkip" hidden>略過重複候選</button><button type="button" id="queueUnskip" hidden>撤銷略過</button><label><input type="checkbox" id="queueAutoNext"> 儲存判讀後自動下一處</label></div>
+      <p class="subtle" id="candidateNearby"></p><p class="subtle">連結舊豬場僅存於這筆人工查核，不表示官方驗證，也不會將沒有座標的舊場自動定位。官方地塊輪廓或 F03 圖磚局部輪廓可分色；圖磚範圍不等於完整官方地塊。只有點位的豬場／疑似豬場查核紀錄顯示小方形標記；「非豬場」不顯示 X，近距離僅保留灰色已查核範圍，縮小地圖後自動隱藏；查核歷史可直接點「刪除本機標記」取消，無需登入；只刪這台裝置的人工查核，不影響已送審案件與正式雲端豬場。</p>
+    </section>
+    <div class="map-footer"><span id="coordBar">WGS84　—</span><span id="drawInfo">目前：瀏覽模式</span><div id="polyActions" hidden><button id="undoPoly">退回一點</button><button id="finishPoly" class="primary">完成圈選</button><button id="cancelPoly">取消</button></div></div>
+  </main>
+</div>
+<nav id="mobileDock" class="mobile-dock" aria-label="行動裝置主功能">
+  <button id="mobileMapHome" type="button"><span aria-hidden="true">▤</span><small>地圖</small></button>
+  <button id="mobileFarmsOpen" type="button" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☷</span><small>豬場清單</small></button>
+  <button id="mobileFabToggle" type="button" aria-controls="mobileActionMenu" aria-expanded="false"><span aria-hidden="true">⌖</span><small>查核操作</small></button>
+  <button id="mobileAuthToggle" type="button"><span aria-hidden="true">♙</span><small id="mobileAuthLabel">登入</small></button>
+<button id="helpOpenMobile" type="button" aria-label="開啟系統使用說明"><span aria-hidden="true">❔</span><small>使用說明</small></button>
+</nav>
+<div id="mobileActionMenu" class="mobile-action-menu" hidden role="group" aria-label="地圖操作選單">
+  <button id="mobileActionBrowse" type="button">☞ 返回地圖瀏覽</button>
+  <button id="mobileActionInspect" type="button">◎ 點選位置查核</button>
+  <button id="mobileActionAim" type="button">⌖ 準星中心查核</button>
+  <button id="mobileActionPoint" type="button">＋ 標記地點</button>
+  <button id="mobileActionWorkbench" type="button">▦ 盤查工作台</button>
+  <button id="mobileActionATIS" type="button">↗ ATIS 航照</button>
+  <button id="mobileActionHealth" type="button">♡ 資料健檢</button>
+  <button id="mobileActionBackup" type="button">↓ 備份資料</button>
+</div>
+<div id="mobileAimActiveBar" class="mobile-aim-active" hidden>
+  <button id="mobileAimCapture" type="button">⌖ 查核準星中心</button>
+  <button id="mobileAimCancel" type="button">取消</button>
+</div>
+<button id="cloudReturnReviewMap" type="button" class="cloud-map-review-return" hidden>↩ 返回待審清單</button>
+<div id="mobileMapPeekCandidate" class="mobile-map-peek-candidate" hidden role="region" aria-label="確認新位置"><strong>新位置（尚未套用）</strong><span id="mobileMapPeekCoords" role="status" aria-live="polite">請點選地圖空白處</span><div><button type="button" id="mobileMapPeekCancel">取消重選</button><button type="button" id="mobileMapPeekConfirm" disabled>確認新位置</button></div></div>
+<div id="mobileMapPeekReturn" class="mobile-map-peek-return" hidden role="region" aria-label="返回尚未送出的豬場表單"><span id="mobileMapPeekHint" role="status" aria-live="polite">地圖核對中 · 資料尚未送出</span><button type="button" id="mobileMapPeekSelect">重新選點</button><button type="button" id="mobileMapPeekResume">繼續填寫</button></div>
+<div id="cloudPanel" class="cloud-cover" role="dialog" aria-modal="true" aria-label="豬場管理與送審" hidden>
+ <section class="cloud-dialog">
+  <header class="cloud-head"><div><strong>☁ 豬場管理與送審 <span id="cloudBuildTag" style="font-size:11px;color:#376b60">V3.4.40 · 登入模組待載入</span></strong><small>一位管理員核定 · 使用者協助送審 · Firestore 同步</small></div><button id="cloudClose" type="button">關閉 ✕</button></header>
+  <div id="cloudFormNavigation" class="cloud-form-navigation" hidden><button type="button" id="cloudBackToWork">← 返回共同編輯工作分頁</button><span>目前正在填寫豬場資料；可返回豬場管理、待審核定與跨裝置查核。</span></div>
+  <div class="status-meaning-strip" aria-label="資料狀態說明"><span class="state-located">● 已定位</span><span class="state-unlocated">● 待定位</span><span class="state-pending">● 待審</span><span class="state-approved">● 已核定</span></div>
+  <section id="cloudSyncEvidence" class="sync-evidence" aria-label="雲端寫入與同步驗證">
+   <div class="sync-evidence-top"><strong>☁ 儲存與同步確認</strong><button id="cloudSyncVerify" type="button">↻ 從雲端重新驗證</button></div>
+   <p id="cloudSyncEvidenceLine" role="status" aria-live="polite" data-state="idle">待確認｜尚無本次操作｜等待正式豬場資料</p>
+   <details><summary>查看上次伺服器時間與錯誤</summary><p id="cloudSyncEvidenceDetails" class="sync-evidence-details">尚未從伺服器確認資料</p></details>
+   <small>「本機已儲存」不等於「雲端完成」。即使本裝置讀回成功，也不能證明其他裝置已更新畫面。</small>
+  </section>
+  <div id="cloudDialogStatus" class="cloud-dialog-status" role="status" aria-live="polite">選擇下方工作分頁。管理員直接核定，一般登入者送審。</div>
+  <nav id="cloudWorkflowNav" class="cloud-workflow-nav" aria-label="共同編輯工作分頁">
+   <button type="button" id="cloudTabManage" data-cloud-view="manage" aria-selected="true">① 豬場管理</button>
+   <button type="button" id="cloudTabReview" data-cloud-view="review" aria-selected="false">② 待我審核</button>
+   <button type="button" id="cloudTabSync" data-cloud-view="sync" aria-selected="false">③ 地圖查核同步</button>
+  </nav>
+  <p id="cloudWorkflowHint" class="cloud-workflow-hint">管理員可直接儲存正式豬場；一般使用者填寫資料並送審。標記地點請先在地圖選位置。</p>
+  <div id="cloudAdminFirstRun" class="cloud-first-run" hidden><strong>首次啟用：先建立雲端豬場資料</strong><p>已確認管理者身分。雲端目前尚未建立正式豬場，請點下方「初始化／補齊315筆初始豬場」。每筆只會新增不存在的場址，不覆蓋已核准的更正。</p></div>
+  <div class="cloud-auth"><span id="cloudWho" role="status" aria-live="polite">正在恢復 Google 登入狀態…</span><div class="cloud-auth-input"><button id="cloudSignIn" type="button">使用 Google 帳號登入</button><button id="cloudAuthRetry" type="button" hidden>重新驗證身分</button><button id="authDiagCloud" type="button" class="quiet" onclick="window.open('./firebase-auth-diagnostic.html','_blank','noopener')">登入與權限診斷</button><button id="cloudSignOut" type="button" hidden>登出</button><button id="cloudRefresh" type="button">↻ 同步</button><button id="cloudSeed" type="button" hidden>初始化315筆初始場址</button></div></div><details class="cloud-advanced"><summary>本次主程式權限驗證明細</summary><small>登入儲存已改為 IndexedDB 優先；不使用容量受限的 localStorage。舊版帳號可能需要重新登入一次，不會清除豬場資料。</small><pre id="cloudRoleEvidence" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:6px 0">尚無本次身分驗證紀錄</pre></details>
+  <div class="cloud-unified-tools" id="cloudManageSection" aria-label="統一豬場管理">
+   <strong>豬場管理中心</strong>
+   <div class="management-route-guide" aria-label="常見任務">
+      <div><span class="route-icon">＋</span><strong>新增場址</strong><small>地圖選點 → 判定 → 填資料</small></div>
+      <div><span class="route-icon">⌖</span><strong>既有豬場定位／修改</strong><small>搜尋原紀錄，不增加筆數</small></div>
+      <div><span class="route-icon">✓</span><strong>待審案件</strong><small>管理員核准後才進正式清單</small></div>
+   </div>
+   <p id="cloudLinkageStatus" class="subtle" role="status">先從地圖選畜牧地塊後按「＋ 標記點」，或搜尋既有豬場修改資料；不需再另外新增重複紀錄。</p>
+   <div class="cloud-auth-input"><button id="cloudManageNew" type="button">＋ 新增／標記</button><button id="cloudManageExisting" type="button">⌕ 搜尋既有豬場</button><button id="cloudManagePending" type="button">☑ 查看待審</button></div>
+  </div>
+  <section class="cloud-sync-section" id="cloudSyncSection" aria-label="跨裝置人工查核同步">
+   <h3>☁ 跨裝置查核（試行）</h3>
+   <p class="subtle">登入 Google 後，新儲存的查核將同步到本人雲端；管理員可檢視所有登入者的查核。從雲端匯入由你手動確認，不會覆寫本機同一地塊紀錄；可另外刪除自己的雲端副本。本機刪除不會自動撤回雲端副本。查核不會直接當成正式豬場。</p>
+   <div class="cloud-auth-input"><button id="cloudSyncRefresh" type="button">↻ 讀取雲端查核</button><button id="cloudSyncUpload" type="button">↑ 上傳既有本機查核</button><button id="cloudSyncImport" type="button">↓ 匯入缺少的查核</button></div>
+   <p id="cloudSyncStatus" class="subtle" role="status">尚未登入或讀取雲端查核。</p>
+   <div class="cloud-audit-controls" aria-label="查核紀錄搜尋和篩選">
+    <label for="cloudAuditSearch">搜尋豬場／地址／地塊</label>
+    <input type="search" id="cloudAuditSearch" placeholder="輸入名稱、鄉鎮、座標或地塊編號" autocomplete="off">
+    <label for="cloudAuditFilter">紀錄狀態</label>
+    <select id="cloudAuditFilter"><option value="all">全部狀態</option><option value="promoted">已轉正式豬場</option><option value="pig">確認豬場</option><option value="maybe">疑似豬場</option><option value="other">非豬場</option><option value="defer">待確認</option></select>
+   </div>
+   <div class="cloud-audit-utilities"><button id="cloudAuditClear" type="button" class="small" title="清除搜尋及狀態篩選">↺ 清除篩選</button><span>先以名稱及位置查找；內部 ID 只在詳情顯示。</span></div>
+   <p id="cloudAuditCount" class="subtle" role="status">尚未讀取查核紀錄。</p>
+   <div id="cloudSyncList" class="cloud-proposal-list cloud-audit-list" aria-live="polite"></div><button id="cloudAuditMore" type="button" class="cloud-audit-more" hidden>顯示更多紀錄</button>
+  </section>
+  <div class="cloud-create-entry"><button id="cloudNewOpen" type="button" class="primary" hidden>＋ 管理員新增豬場</button><span class="subtle">點「＋ 標記點」再點畜牧用地，即開啟表單。管理員直接核定，一般使用者送審。</span></div>
+  <section id="cloudUnifiedWizard" class="cloud-unified-wizard" hidden aria-label="地塊標記與豬場核定流程">
+   <div class="wizard-progress" aria-label="操作步驟"><span class="done">1 選地塊</span><span class="active">2 判定用途</span><span>3 填寫／連結</span><span>4 核定／送審</span></div>
+   <h3>這塊土地是豬場嗎？</h3><p id="cloudWizardParcel" class="subtle">已選擇地圖位置</p>
+   <p class="subtle">確認／疑似豬場：繼續填資料或連結舊場；非豬場：只保存查核，不新增正式豬場。</p>
+   <div id="cloudWizardAuth" class="wizard-auth-card" aria-label="豬場標記登入">
+    <strong>Google 帳號與標記權限</strong>
+    <p id="cloudWizardAuthStatus" role="status" aria-live="polite">登入模組尚未載入。請確認版本 V3.4.40。</p>
+    <div class="wizard-auth-actions"><button type="button" id="cloudWizardLogin" class="primary">Google 登入／繼續</button><button type="button" id="cloudWizardRecheck">重新驗證身分</button><button id="authDiagWizard" type="button" class="quiet" onclick="window.open('./firebase-auth-diagnostic.html','_blank','noopener')">登入與權限診斷</button></div>
+    <small>登入及權限通過後才能正式儲存／送審，已選地點不會被清除。</small>
+   </div>
+   <div class="wizard-decisions"><button type="button" data-wizard-decision="pig" class="primary">✓ 確認是豬場</button><button type="button" data-wizard-decision="maybe">？疑似豬場</button><button type="button" data-wizard-decision="other">✕ 非豬場</button><button type="button" data-wizard-decision="defer">稍後再查</button></div>
+   <label for="cloudWizardNote">判定備註（選填）</label><textarea id="cloudWizardNote" rows="2" maxlength="500" placeholder="現場觀察、影像比對依據等"></textarea>
+   <p id="cloudWizardStatus" role="status" aria-live="polite" class="subtle"></p>
+   <div class="wizard-footer"><button type="button" id="cloudWizardCancel">取消，返回地圖</button></div>
+  </section>
+  <form id="cloudNewForm" hidden><div class="wizard-form-progress">1 選地塊　✓　→　2 判定用途　✓　→　<strong>3 填寫／連結豬場</strong>　→　4 核定／送審</div><button id="cloudWizardBack" type="button" hidden>← 返回判定類別</button><div class="record-mode-tag new">＋ 新增或連結既有紀錄</div><h3>填寫或連結豬場</h3><p class="subtle">請填寫豬場名稱、地址及位置。管理員直接建立正式資料；一般登入使用者送交管理員審核，核准後才更新正式地圖。</p>
+   <p id="cloudNewParcel" class="subtle">地塊資訊</p><div class="mobile-cloud-location-review"><div><strong>📍 目前選取位置</strong><span id="mobileNewLocationSummary" role="status">請先選擇地圖座標</span></div><button type="button" class="mobile-map-peek-open" data-mobile-map-peek="new">查看地圖位置</button></div>
+   <div class="form-section-title"><b>① 先確認有沒有這間豬場</b><small>找到既有資料就連結，避免重複新增</small></div>
+   <div class="cloud-link-existing"><label for="cloudLinkSearch">連結到已有豬場（避免重複新增）</label><input id="cloudLinkSearch" type="search" autocomplete="off" placeholder="搜尋豬場名稱、地址、鄉鎮、舊版 ID"><div id="cloudLinkResults" class="cloud-link-results" role="listbox" aria-label="搜尋既有豬場結果"></div><small>選取既有豬場後將直接更新該筆座標，不會新增第二筆；管理員直接儲存，一般使用者送審。</small></div><label>地塊判定<select id="cloudNewDecision"><option value="pig">確認是豬場</option><option value="maybe">疑似豬場</option></select></label>
+   <div class="form-section-title"><b>② 填寫名稱與地址</b><small>請使用可查證的資料；沒有地址可先填地號</small></div>
+   <label>豬場名稱（必填）<input id="cloudNewName" maxlength="150" placeholder="例如：○○畜牧場" required></label>
+   <div class="cloud-field-grid"><label>縣市（必填）<input id="cloudNewCounty" maxlength="40" value="雲林縣" required></label><label>鄉鎮（必填）<input id="cloudNewTown" maxlength="40" placeholder="例如：虎尾鎮" required></label></div>
+   <label>地址／地號<input id="cloudNewAddress" maxlength="220" placeholder="可自動查詢道路／門牌，或手動輸入地號"></label><div class="address-lookup-row"><button id="cloudNewAddressLookup" type="button">⌖ 由座標帶入地址</button><small id="cloudNewAddressStatus" role="status" aria-live="polite">先在地圖選點，可自動查詢縣市鄉鎮</small></div>
+   <div class="form-section-title"><b>③ 確認地圖座標</b><small>從地圖選點可自動帶入，不必手動輸入</small></div>
+   <div class="cloud-field-grid"><label>緯度 N（必填）<input id="cloudNewLat" type="number" step="any" inputmode="decimal" required placeholder="23.700000"></label><label>經度 E（必填）<input id="cloudNewLng" type="number" step="any" inputmode="decimal" required placeholder="120.400000"></label></div>
+   <div class="form-section-title"><b>④ 最後確認並送出</b><small>管理員直接核定；一般登入者送審</small></div>
+   <div id="cloudNewPrecheck" class="cloud-new-precheck" role="status" aria-live="polite"><strong>送出前資料檢查</strong><p>填寫名稱、位置後即時檢查。</p></div>
+   <div class="cloud-auth-input"><button id="cloudNewSubmit" type="submit" class="primary">儲存正式豬場</button><button id="cloudNewCancel" type="button">取消</button></div>
+   <div id="cloudNewSubmitFeedback" class="cloud-submit-feedback" role="status" aria-live="polite" hidden></div>
+  </form>
+  <form id="cloudEditForm" hidden><div class="mobile-cloud-location-review"><div><strong>📍 既有豬場位置</strong><span id="mobileEditLocationSummary" role="status">請確認地圖位置</span></div><button type="button" class="mobile-map-peek-open" data-mobile-map-peek="edit">查看地圖位置</button></div><div id="cloudEditWizardProgress" class="wizard-form-progress" hidden>1 選地塊　✓　→　2 判定用途　✓　→　<strong>3 更新既有豬場</strong>　→　4 核定／送審</div><button id="cloudEditWizardBack" type="button" hidden>← 返回判定類別</button><div class="record-mode-tag edit">✎ 修改既有豬場（沿用原紀錄 ID）</div><h3>編輯豬場資料</h3><p id="cloudFarm" class="subtle"></p>
+   <aside id="cloudLegacyEditContext" class="cloud-legacy-edit-context" hidden role="status" aria-live="polite"><strong>人工複查工作項目</strong><p id="cloudLegacyEditDetails"></p><div class="cloud-resolution-history-actions"><button id="cloudLegacyReturn" type="button">← 返回原複查項目</button></div><small>此處為本機工作清單；修改豬場須另外儲存，複查完成也不等於正式核定。</small></aside>
+   <div class="form-section-title"><b>① 修改現有資料</b><small>正在編輯既有紀錄，不會建立第二筆</small></div>
+   <label>牧場名稱<input id="cloudName" maxlength="150" required></label>
+   <div class="cloud-field-grid"><label>縣市<input id="cloudCounty" maxlength="40" required></label><label>鄉鎮<input id="cloudTown" maxlength="40" required></label></div>
+   <label>地址／地號<input id="cloudAddress" maxlength="220" placeholder="請提供可查證的正確地址"></label><div class="address-lookup-row"><button id="cloudAddressLookup" type="button">⌖ 由座標帶入地址</button><small id="cloudAddressStatus" role="status" aria-live="polite">重新查詢不會直接儲存至雲端</small></div>
+   <div class="cloud-field-grid"><label>緯度（N）<input id="cloudLat" inputmode="decimal" placeholder="23.700000"></label><label>經度（E）<input id="cloudLng" inputmode="decimal" placeholder="120.400000"></label></div>
+   <label>修改依據／備註<input id="cloudNote" maxlength="500" placeholder="例如：門牌、公開資料、現場核對"></label>
+   <div class="form-section-title"><b>② 確認修改內容並儲存</b><small>送出前核對場名、位置與備註；刪除需額外確認</small></div>
+   <div id="cloudApprovalSummary" class="cloud-approval-summary" role="status" aria-live="polite">正在確認這筆豬場的定位與核定狀態…</div>
+   <div class="cloud-auth-input"><button id="cloudPickExisting" type="button">⌖ 在地圖選擇定位</button><button id="cloudSubmit" class="primary" type="submit">儲存資料修改</button><button id="cloudApproveExisting" type="button" class="cloud-approve-btn" hidden>✓ 管理員直接核定此豬場</button><button id="cloudDelete" class="cloud-danger" type="button" hidden>刪除此正式豬場</button></div>
+   <p class="cloud-approval-help">「儲存資料修改」只更新資料；「管理員直接核定」會將豬場判定及有效座標一起寫回原始紀錄，不會新增另一筆。</p>
+  </form>
+  <section id="cloudReviewSection" class="cloud-review-section"><h3>待審查／最近審查紀錄</h3><p class="subtle">管理員可在此核准或退回；一般使用者僅查看自己的案件。</p><div class="cloud-proposal-filterbar"><label>審核狀態 <select id="cloudProposalFilter"><option value="pending">待我審核</option><option value="closed">已結案</option><option value="all">全部</option></select></label><label>搜尋案件 <input id="cloudProposalSearch" type="search" placeholder="豬場名稱、地址或申請 ID" autocomplete="off"></label></div><label>疑似重複 <select id="cloudProposalDuplicateFilter"><option value="all">全部</option><option value="risk">需優先核對</option><option value="clear">初步未見重複</option></select></label><p id="cloudProposalListSummary" class="subtle" role="status">正在讀取送審案件…</p><div id="cloudProposals" class="cloud-proposal-list"></div><div class="cloud-review-sync"><p id="cloudReviewSyncState" role="status" aria-live="polite" data-state="idle">完成審核後會檢查正式名冊、待審清單和地圖統計。</p><button type="button" id="cloudReviewSyncRetry" hidden>↻ 重新核對雲端資料（不重複審核）</button></div>
+  <div class="cloud-single-admin-shortcuts" aria-label="管理員快速處理">
+   <button type="button" id="cloudJumpReviewHistory">⌕ 審核與判定歷史</button>
+   <button type="button" id="cloudJumpLegacyReview">▤ 進階資料健檢</button>
+   <span>待審案件優先；歷史、舊版占用及佐證工具平時收合，不影響新增或核定。</span>
+  </div>
+  <details id="cloudAdvancedTools" class="cloud-advanced-tools"><summary>進階管理與歷史工具（偶爾使用時展開）</summary>
+   <p class="subtle">包含人工判定歷史、重新設立沿革、舊場稽核、佐證歸檔與版本比較。保留既有資料及 Firebase 相容性；不是一般送審的必要步驟。</p>
+  <details id="cloudResolutionHistoryPanel" class="cloud-resolution-history-panel"><summary>管理員人工判定歷史查詢</summary>
+   <p id="cloudResolutionSummary" class="subtle" role="status">登入管理員後，可從伺服器查詢判定紀錄。</p>
+   <div id="cloudResolutionControls" class="cloud-resolution-history-controls" hidden>
+    <label>搜尋案件、豬場、理由或審核 UID <input type="search" id="cloudResolutionSearch" placeholder="輸入名稱、案件 ID、豬場 ID、理由"></label>
+    <label>判定類型 <select id="cloudResolutionFilter"><option value="all">全部判定</option><option value="link_existing">已有豬場（結案）</option><option value="distinct">不同經營者</option><option value="warning">狀態需要核對</option><option value="unknown">未載入對應案件</option></select></label>
+    <button type="button" id="cloudResolutionReload">↻ 從伺服器重新讀取</button>
+   </div>
+   <div id="cloudResolutionHistory" class="cloud-resolution-history-list"></div>
+   <button type="button" id="cloudResolutionMore" hidden>顯示更多</button>
+   <small>此區僅供查閱；不會改動、合併或刪除原紀錄。案件同步清單可能只含最近資料，未列入不代表案件已遺失。</small>
+  </details>
+  <details id="cloudLineagePanel" class="cloud-resolution-history-panel"><summary>重新設立沿革查詢（管理員）</summary>
+   <p id="cloudLineageSummary" class="subtle" role="status">登入管理員後，可檢視舊場與新場的承接歷史。</p>
+   <div id="cloudLineageControls" class="cloud-resolution-history-controls" hidden>
+    <label>搜尋原場 ID、新場案件、承接理由 <input type="search" id="cloudLineageSearch" placeholder="輸入原場 ID、案件 ID、理由"></label>
+    <label>核對狀態 <select id="cloudLineageFilter"><option value="all">全部紀錄</option><option value="unchecked">尚未核對</option><option value="verified">沿革一致</option><option value="pending">仍待審</option><option value="warning">異常或無法核對</option></select></label>
+    <button type="button" id="cloudLineageReload">↻ 重新讀取歷史</button>
+   </div>
+   <div id="cloudLineageHistory" class="cloud-resolution-history-list"></div>
+   <button type="button" id="cloudLineageMore" hidden>顯示更多</button>
+   <small>唯讀查詢。原申請、原場刪除墓碑、新舊占用及新正式豬場須逐筆向 Firestore 伺服器核對；缺少舊占用的早期豬場只標示無法核對，不會自動補登。</small>
+  </details>
+  <details id="cloudLegacyLockPanel" class="cloud-resolution-history-panel"><summary>舊版占用稽核與人工歷史確認（管理員）</summary>
+   <p id="cloudLegacyLockSummary" class="subtle" role="status">登入管理員後，按下按鈕即可從雲端讀取三個集合進行核對。</p>
+   <div id="cloudLegacyLockControls" class="cloud-resolution-history-controls" hidden>
+    <label>搜尋豬場名稱或 ID <input type="search" id="cloudLegacyLockSearch" placeholder="輸入名稱或紀錄 ID"></label>
+    <label>檢查類別 <select id="cloudLegacyLockFilter"><option value="all">全部需檢視紀錄</option><option value="warning">異常需核對</option><option value="legacy">早期正式名冊</option><option value="deletedLegacy">早期刪除紀錄</option></select></label>
+    <button type="button" id="cloudLegacyLockRun">↻ 從伺服器稽核並讀取確認紀錄</button>
+   </div>
+   <div id="cloudLegacyLockResults" class="cloud-resolution-history-list"></div>
+   <button type="button" id="cloudLegacyLockMore" hidden>顯示更多</button>
+   <details id="cloudLegacyEligibilityPanel" class="cloud-resolution-history-panel"><summary>正式占用補登資格評估（唯讀）</summary>
+    <p id="cloudLegacyEligibilitySummary" class="subtle" role="status">請先執行上方完整雲端稽核，以產生資格評估結果。</p>
+    <div class="cloud-resolution-history-controls">
+     <label>搜尋豬場或地塊 <input type="search" id="cloudLegacyEligibilitySearch" placeholder="豬場名稱、ID 或地塊"></label>
+     <label>資格類別 <select id="cloudLegacyEligibilityFilter"><option value="all">全部</option><option value="candidate">具備初步條件</option><option value="needsReview">資料需補證</option><option value="blocked">地塊或歷史衝突</option></select></label>
+    </div>
+    <div id="cloudLegacyEligibilityResults" class="cloud-resolution-history-list"></div>
+    <button type="button" id="cloudLegacyEligibilityMore" hidden>顯示更多</button>
+    <small>本評估為唯讀風險篩選：符合條件僅代表可列入將來的人工補登審查，不代表地塊唯一或已取得占用鎖。無任何占用補登寫入按鈕。</small>
+   </details>
+   <details id="cloudLegacyEvidencePanel" class="cloud-resolution-history-panel"><summary>舊場補登資料品質複查（唯讀）</summary>
+    <p id="cloudLegacyEvidenceSummary" class="subtle" role="status">請先執行上方完整伺服器稽核。</p>
+    <div class="cloud-resolution-history-controls">
+     <label>搜尋豬場、ID、地塊或疑點 <input type="search" id="cloudLegacyEvidenceSearch" placeholder="名稱、地址疑點、ID"></label>
+     <label>複查結果 <select id="cloudLegacyEvidenceFilter"><option value="all">全部</option><option value="conflict">疑似衝突</option><option value="review">需要補充佐證</option><option value="wellDocumented">資料較完整</option></select></label>
+    </div>
+    <div id="cloudLegacyEvidenceResults" class="cloud-resolution-history-list"></div>
+    <button type="button" id="cloudLegacyEvidenceMore" hidden>顯示更多</button>
+    <small>檢查座標有效性、8 公尺內疑似重複、30 公尺內場界待確認、同地址及鄰近已刪除豬場。資料較完整不代表可直接補建占用鎖；不進行任何資料庫寫入。</small>
+   </details>
+   <details id="cloudLegacyWorklistPanel" class="cloud-resolution-history-panel"><summary>舊場補登人工複查工作清單（僅本機進度）</summary>
+    <p id="cloudLegacyWorklistSummary" class="subtle" role="status">請先執行上方完整伺服器稽核，產生可追查的複查清單。</p>
+    <div class="cloud-resolution-history-controls">
+     <label>搜尋名稱、ID、地塊或疑點 <input id="cloudLegacyWorklistSearch" type="search" placeholder="輸入豬場或待辦事項"></label>
+     <label>風險類別 <select id="cloudLegacyWorklistRisk"><option value="all">全部風險</option><option value="conflict">疑似衝突</option><option value="cloud">雲端異常需複查</option><option value="critical-cloud">雲端最新衝突（優先）</option><option value="needs-evidence-cloud">雲端仍待補佐證</option><option value="resolved-cloud">新佐證顯示疑點改善</option><option value="unverified-cloud">雲端處理狀態無法確認</option><option value="review">需補充佐證</option><option value="wellDocumented">資料較完整</option></select></label>
+     <label>本機處理進度 <select id="cloudLegacyWorklistStatus"><option value="all">全部進度</option><option value="todo">尚未開始</option><option value="checking">複查中</option><option value="evidence">待補佐證</option><option value="reviewed">本機已複查</option></select></label>
+     <button type="button" id="cloudLegacyWorklistExport">下載目前清單 CSV</button>
+    </div>
+    <div id="cloudLegacyWorklistResults" class="cloud-resolution-history-list"></div>
+    <button type="button" id="cloudLegacyWorklistMore" hidden>顯示更多</button>
+    <small>此清單從本次伺服器稽核結果產生，不建立或修改任何 Firestore 紀錄。查核方式、結果及摘要連同本機進度，僅儲存在目前瀏覽器並依 Google UID 區隔，不能視為團隊已核定、可選擇逐筆追加至雲端佐證歷史，但不會自動同步或覆寫。資料或版本變動時會提示重新複查。正式占用鎖依然不會自動建立。</small>
+   </details>
+   <details id="cloudLegacyArchivePanel" class="cloud-resolution-history-panel"><summary>本機／雲端複查佐證差異與選擇性歸檔（管理員）</summary>
+    <p class="subtle">先執行上方稽核並保存本機複查佐證，再從伺服器讀取佐證歷史進行差異比對。不會自動上傳或覆蓋其他人的紀錄，正式豬場及核定狀態不變。</p>
+    <div class="cloud-resolution-history-controls"><button type="button" id="cloudLegacyArchiveRead">讀取雲端佐證並比對（唯讀）</button><label>比對結果 <select id="cloudLegacyArchiveFilter"><option value="all">全部</option><option value="local-only">僅本機有佐證</option><option value="different-content">本機與雲端有差異</option><option value="different-audit">對應不同稽核條件</option><option value="same">兩邊一致</option><option value="stale-or-empty">本機缺少／已過期</option></select></label></div>
+    <p id="cloudLegacyArchiveSummary" class="subtle" role="status">尚未讀取雲端佐證歷史。</p>
+    <div id="cloudLegacyArchiveResults" class="cloud-resolution-history-list"></div>
+    <details id="cloudLegacyHistoryPanel" class="cloud-resolution-history-panel"><summary>雲端佐證歷史與版本比較（唯讀）</summary>
+     <p class="subtle">選擇豬場查看不同時間及管理員的歸檔快照。版本比較包含豬場資料版本、稽核條件、方式、結論及摘要；不會更動任何資料。</p>
+     <section class="cloud-legacy-alerts" aria-label="佐證歷史變化提醒"><h4>最新佐證結論變化與異常提醒（唯讀）</h4><p class="subtle">只根據已讀回的雲端佐證，提示最新結論為衝突、從已核對退回待補證、查核條件變化或版本過時；不自動退回或修改正式豬場。</p><label>提醒類別 <select id="cloudLegacyAlertFilter"><option value="all">所有提醒</option><option value="critical">最新結論發現衝突</option><option value="review">其他需要核對</option></select></label><p id="cloudLegacyAlertSummary" class="subtle" role="status">請先讀取雲端佐證歷史。</p><div id="cloudLegacyAlertResults" class="cloud-resolution-history-list"></div></section>
+     <div class="cloud-resolution-history-controls"><label>豬場 <select id="cloudLegacyHistoryFarm"><option value="">先讀取雲端佐證</option></select></label><label>較早紀錄 <select id="cloudLegacyHistoryOlder"></select></label><label>較新紀錄 <select id="cloudLegacyHistoryNewer"></select></label><label>顯示筆數 <select id="cloudLegacyHistoryLimit"><option value="20">20</option><option value="100">100</option><option value="500">500</option></select></label></div>
+     <p id="cloudLegacyHistorySummary" class="subtle" role="status">請先讀取雲端佐證歷史。</p>
+     <p id="cloudLegacyHistoryDiff" class="subtle">請選取兩筆紀錄進行比較。</p>
+     <div id="cloudLegacyHistoryResults" class="cloud-resolution-history-list"></div>
+    </details>
+    <small>按「上傳」將追加不可覆寫的歷史紀錄；不會自動合併佐證或正式核定。若網路讀取失敗，無法確認目前雲端狀態。</small>
+   </details>
+   <small>每次從伺服器讀回 farms、deletedFarms、farmApprovalLocks 與 legacyLockReviews 四個集合。早期正式名冊可由管理員逐筆留下不可覆寫的歷史確認與理由；此紀錄不是正式核准占用鎖，不代表同地塊已完成唯一性認定，也不會修改豬場。</small>
+  </details>
+  </details><!-- cloudAdvancedTools -->
+  </section>
+ </section>
+</div>
+<div id="farmInfoBackdrop" class="backdrop farm-info-backdrop" hidden></div>
+<section id="farmInfoDialog" class="farm-info-dialog" role="dialog" aria-modal="true" aria-labelledby="farmInfoName" hidden>
+ <header class="farm-info-header"><div><small id="farmInfoId">紀錄資訊</small><h2 id="farmInfoName">豬場詳細資訊</h2></div><div class="farm-info-header-actions"><button type="button" id="farmInfoDelete" class="farm-info-delete" hidden>✕ 刪除此豬場</button><button type="button" id="farmInfoClose" aria-label="關閉豬場資訊">✕</button></div></header>
+ <div class="farm-info-body">
+  <div class="farm-info-grid"><div><small>縣市／鄉鎮</small><strong id="farmInfoLocation">—</strong></div><div><small>人工判定類別</small><strong id="farmInfoCategory">—</strong></div></div>
+  <div><small>場址／地址</small><p id="farmInfoAddress">—</p></div>
+  <div><small>經緯度（WGS84）</small><p id="farmInfoCoordinates">—</p></div>
+  <div><small>目前紀錄狀態</small><p id="farmInfoReview">—</p></div>
+  <div><small>資料來源</small><p id="farmInfoSource">—</p></div>
+  <div><small>備註</small><p id="farmInfoNote">—</p></div>
+  <p class="farm-info-caution">資料僅供人工查核參考，既有核定標記不等於官方即時畜牧場登記。</p>
+ </div>
+ <footer class="farm-info-footer"><button type="button" id="farmInfoLocate" title="在左右兩張地圖定位這筆豬場">⌖ 地圖定位</button><button type="button" id="farmInfoCopyCoordinates" title="複製 WGS84 經緯度">複製座標</button><button type="button" id="farmInfoCopySummary" title="複製這筆豬場查核摘要">複製摘要</button><button type="button" id="farmInfoEdit" class="primary">✎ 編輯／提出更正</button><button type="button" id="farmInfoDismiss">返回地圖</button></footer>
+</section>
+<div id="editorBackdrop" class="backdrop" hidden></div>
+<section id="editor" class="editor" aria-label="豬場資料編輯" hidden>
+  <div class="editor-head"><div><small id="editID">—</small><h2 id="editTitle">豬場資料</h2></div><button id="closeEditor" aria-label="關閉編輯視窗">✕</button></div>
+  <form id="editorForm"><label>名稱 <input id="fieldName" placeholder="場名／未命名地點" maxlength="150"></label>
+   <div class="field-row"><label>縣市 <select id="fieldCounty" aria-label="紀錄所屬縣市"><option value="臺北市">臺北市</option><option value="新北市">新北市</option><option value="桃園市">桃園市</option><option value="臺中市">臺中市</option><option value="臺南市">臺南市</option><option value="高雄市">高雄市</option><option value="基隆市">基隆市</option><option value="新竹市">新竹市</option><option value="嘉義市">嘉義市</option><option value="新竹縣">新竹縣</option><option value="苗栗縣">苗栗縣</option><option value="彰化縣">彰化縣</option><option value="南投縣">南投縣</option><option value="雲林縣">雲林縣</option><option value="嘉義縣">嘉義縣</option><option value="屏東縣">屏東縣</option><option value="宜蘭縣">宜蘭縣</option><option value="花蓮縣">花蓮縣</option><option value="臺東縣">臺東縣</option><option value="澎湖縣">澎湖縣</option><option value="金門縣">金門縣</option><option value="連江縣">連江縣</option></select></label><label>鄉鎮 <input id="fieldTown" placeholder="例如 虎尾鎮" maxlength="40"></label></div>
+   <label>分類 <select id="fieldCategory"><option value="unchecked">尚未判定</option><option value="pig">豬場（人工判定）</option><option value="maybe">疑似豬場</option><option value="other">其他／非豬場</option></select></label>
+   <label>地址／地號 <input id="fieldAddress" placeholder="可留空，或填寫土地地號" maxlength="220"></label><div class="address-lookup-row"><button id="fieldAddressLookup" type="button">⌖ 由座標帶入地址</button><small id="fieldAddressStatus" role="status" aria-live="polite">從位置查詢地址，僅作填寫建議</small></div>
+   <div class="field-row"><label>審核狀態 <select id="fieldReview"><option value="pending">未核定</option><option value="approved">全部核定（人工確認）</option></select></label><label>影像年份 <input id="fieldImageYear" placeholder="例如 2024" maxlength="30"></label></div>
+   <label>判讀依據 <input id="fieldEvidence" placeholder="例如 ATIS 影像、現場查核" maxlength="300"></label>
+   <label>備註 <textarea id="fieldNote" rows="3" maxlength="4000" placeholder="建物特徵、比對結果、是否仍在營運…"></textarea></label>
+   <div class="coords-row"><label>緯度 N <input id="fieldLat" inputmode="decimal" placeholder="23.700000"></label><label>經度 E <input id="fieldLng" inputmode="decimal" placeholder="120.400000"></label></div>
+   <p id="originalInfo" class="orig-info"></p>
+   <div class="editor-buttons"><button type="submit" class="primary flex">儲存變更</button><button id="recordAtis" type="button">↗ ATIS</button><button id="pickLocation" type="button">⌖ 地圖定位</button><button id="removeLocation" type="button">清除定位</button><button id="removeRecord" type="button" class="danger">刪除</button></div>
+  </form>
+</section>
+<section id="diagPanel" class="diag-panel" hidden role="dialog" aria-modal="true" aria-label="地圖來源連線診斷">
+  <div class="diag-head"><strong>圖資連線診斷 <small>V3.3.8</small></strong><button type="button" id="diagClose">關閉 ✕</button></div>
+  <p>直接測試單張圖片，與 Leaflet 地圖分開執行；如果五項都失敗，改網址或底圖程式通常無法解決，需確認網路、瀏覽器或所在頁面是否封鎖外部圖片。</p>
+  <p id="diagState" role="status">準備測試…</p>
+  <div id="diagRows" class="diag-rows"></div>
+  <div class="diag-buttons"><button type="button" id="diagRun">重新測試</button><button type="button" id="diagCoverage">F03 缺口檢查</button><button type="button" id="acceptRun" title="在目前地圖位置實際測試左右底圖、F03向量及資料儲存">◎ 現場驗收</button><button type="button" id="diagCopy" class="primary">複製診斷報告</button></div>
+  <textarea id="diagReport" spellcheck="false" readonly aria-label="診斷報告全文" rows="6"></textarea>
+  <p class="diag-help">請將診斷報告貼回對話。報告會包含開啟頁面網址、底圖來源及載入結果；不包含豬場名單內容。</p>
+</section>
+
+<section id="dataHealthPanel" class="diag-panel data-health-panel" hidden role="dialog" aria-modal="true" aria-label="資料儲存健檢">
+  <div class="diag-head"><strong>資料健檢與一致性檢查 <small>V3.4.40</small></strong><button type="button" id="dataHealthClose">關閉 ✕</button></div>
+  <div class="health-tabs"><button id="healthConsistencyTab" type="button" class="health-active" aria-pressed="true">資料一致性</button><button id="healthStorageTab" type="button" aria-pressed="false">儲存測試</button></div>
+  <section id="healthConsistencyArea" aria-label="豬場與查核一致性">
+   <p class="subtle">只讀取目前裝置已載入的豬場與本機查核；不會修改、刪除或合併任何資料。雲端未載入的待審案件不在檢查範圍。</p>
+   <div id="healthIssueSummary" role="status" aria-live="polite">尚未分析</div>
+   <div class="health-controls"><label>問題類型 <select id="healthIssueFilter"><option value="all">全部問題</option><option value="duplicate">可能重複</option><option value="status">定位／核定不一致</option><option value="link">查核關聯異常</option></select></label><button id="healthAnalyze" type="button" class="primary">重新分析</button></div>
+   <div id="healthIssueList" class="health-issue-list"></div>
+   <p class="subtle">比對結果是查核線索，不代表必須刪除；正式豬場若只是尚未同步，請先等待雲端資料完成載入。</p>
+  </section>
+  <section id="healthStorageArea" hidden><p id="dataHealthSummary" role="status">尚未檢查</p>
+  <p class="subtle">檢測獨立測試鍵的寫入、讀回與清理；不會刪改現有豬場與查核資料。瀏覽器儲存僅限此網站及裝置。</p>
+  <textarea id="dataHealthReport" spellcheck="false" readonly rows="10" aria-label="資料健檢報告"></textarea>
+  <div class="data-health-actions"><button id="dataHealthRun" type="button">重新檢查</button><button id="dataHealthCopy" type="button">複製報告</button><button id="downloadSafety" type="button">下載安全副本</button><button id="restoreSafety" type="button" class="danger">還原安全副本</button></div>
+  <p class="subtle">安全副本是本次開啟頁面前的既有有效快照，並不是逐次修改歷史。還原前請先下載目前 JSON 備份。若另一分頁已修改資料，請先備份再重新開啟。</p>
+  </section>
+</section>
+
+
+<!-- V3.4.40: 公開使用者說明。僅讀取操作，無任何資料庫寫入。 -->
+<div id="helpBackdrop" class="help-backdrop" hidden></div>
+<section id="helpDialog" class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-describedby="helpSubtitle" hidden tabindex="-1">
+ <header class="help-header"><div class="help-heading"><span class="help-symbol" aria-hidden="true">🐷</span><div><small>豬場地圖查核 · V3.4.40 操作指南</small><h2 id="helpTitle">系統使用說明</h2><p id="helpSubtitle">地圖查詢免登入；建立正式豬場與送審須依身分授權。</p></div></div><button id="helpClose" class="help-close" type="button" aria-label="關閉使用說明">✕</button></header>
+ <nav class="help-tabs" role="tablist" aria-label="使用說明主題"><button type="button" role="tab" id="helpTabQuick" aria-selected="true" aria-controls="helpPageQuick" data-help-tab="quick">① 快速上手</button><button type="button" role="tab" id="helpTabMap" aria-selected="false" aria-controls="helpPageMap" data-help-tab="map">② 地圖與定位</button><button type="button" role="tab" id="helpTabEdit" aria-selected="false" aria-controls="helpPageEdit" data-help-tab="edit">③ 標記與送審</button><button type="button" role="tab" id="helpTabFaq" aria-selected="false" aria-controls="helpPageFaq" data-help-tab="faq">④ 管理與排錯</button></nav>
+ <div class="help-scroll" id="helpScroll">
+  <div class="help-page" id="helpPageQuick" role="tabpanel" aria-labelledby="helpTabQuick">
+   <div class="help-intro"><strong>第一次使用，建議照以下順序</strong><p>搜尋既有場址或以「我的位置」找附近畜牧用地，點標記選取位置後，再點名稱或「ⓘ 資訊」查看資料。</p></div>
+   <ol class="help-steps"><li><span class="help-step-no">1</span><div><strong>搜尋或篩選豬場</strong><p>搜尋名稱、地址、鄉鎮、舊版 ID；上方「已匯入總數／有座標／待定位／全部核定／已查地塊」可點開明細。</p></div></li><li><span class="help-step-no">2</span><div><strong>點豬場或清單紀錄</strong><p>有座標的場址可在雙地圖定位；點名稱或「ⓘ 資訊」才能開啟詳細資訊。不會因選取就自動修改資料。</p></div></li><li><span class="help-step-no">3</span><div><strong>需要建立或定位時用「＋ 標記點」</strong><p>選擇地圖上的畜牧用地，輸入豬場名稱、縣市、鄉鎮、地址／地號；先搜尋是否已有相同豬場，避免重複建檔。</p></div></li><li><span class="help-step-no">4</span><div><strong>依登入身分儲存</strong><p>管理員可在既有豬場編輯表單點「✓ 管理員直接核定此豬場」，一次儲存原 ID、位置與判定；其他已登入 Google 的使用者送出待審案件，核准後才加入正式豬場清單。</p></div></li></ol>
+   <div class="help-action-row"><button type="button" id="helpTrySearch" class="help-primary">開始搜尋豬場</button><button type="button" id="helpTryList">開啟豬場清單</button></div>
+  </div>
+  <div class="help-page" id="helpPageMap" role="tabpanel" aria-labelledby="helpTabMap" hidden>
+   <h3>雙地圖與圖層</h3><div class="help-mini-grid"><div><b>雙圖對照</b><p>左側電子地圖、右側正射影像；可切換單圖以放大查核。</p></div><div><b>橘色 F03 地塊</b><p>表示農地資源盤查的畜牧使用，不等於經確認的豬場或合法經營認證。</p></div></div>
+   <h3>我的位置、名稱顯示</h3><p>點「我的位置」可將地圖移到裝置所在位置。定位設定可自行選擇開啟系統時自動定位；必須允許瀏覽器存取位置。地圖工具列勾選「顯示豬場名稱」後，名稱會以低負載 Canvas 繪製；手機僅在當前主要地圖顯示畫面附近少量名稱，拖曳縮放期間暫停繪圖，地圖停穩後恢復。名稱圖層不接收觸控，請直接點豬場圖示查看資料。</p>
+   <h3>豬場清單尚無座標？</h3><p>在左側豬場清單按「編輯」→「⌖ 在地圖選擇定位」→ 點地圖位置 → 確認儲存。這是更新原豬場，不應額外增加新筆數。</p>
+   <p class="help-warning">人工判定地塊與正式豬場資料不同。判定後成功核准的同地塊人工標記應停止顯示，但查核歷史會保留。手機地圖標記可點選，若沒有反應先切回「瀏覽」。</p>
+  </div>
+  <div class="help-page" id="helpPageEdit" role="tabpanel" aria-labelledby="helpTabEdit" hidden>
+   <h3>從地圖新增或連結正式豬場</h3><ol class="help-number-list"><li>按「＋ 標記點」，再點實際畜牧用地；系統帶入座標與可辨識的 F03 地塊關聯。</li><li>在表單先用「連結到已有豬場」搜尋名稱或地址；找到既有紀錄請選取以更新原筆，沒有才建立新場址。</li><li>先選擇「確認是豬場／疑似豬場／非豬場／稍後再查」；確認或疑似才會進入豬場資料表單，非豬場不建立正式紀錄。</li><li>管理員直接核定；其他已登入的使用者送審。雲端儲存成功後才算正式建立。</li><li>核准後應由正式豬場標記取代原人工判定標記，原判定不必再手動刪除。</li></ol>
+   <h3>可以刪除什麼？</h3><div class="help-roles"><div><strong>未登入／一般使用者</strong><span>可刪除自己裝置上的本機查核標記；不能刪除已核定的雲端正式豬場。刪除本機資料不會撤回已送審的雲端案件。</span></div><div><strong>Google 登入一般使用者</strong><span>新增及修改正式資料須送審；核准後資料才更新到大家的地圖。</span></div><div><strong>管理員</strong><span>可直接新增、核定、編輯、刪除正式豬場。從地圖選取豬場 → ⓘ 資訊，可進入詳細視窗刪除並二次確認。</span></div></div>
+   <div class="help-action-row"><button id="helpTryLogin" class="help-primary" type="button">Google 登入／開啟共同編輯</button></div>
+  </div>
+  <div class="help-page" id="helpPageFaq" role="tabpanel" aria-labelledby="helpTabFaq" hidden>
+   <h3>共同編輯操作分頁（V3.4.40）</h3><p>「共同編輯」首頁分成「豬場管理」「待審核定」「跨裝置查核」三個分頁；進入資料編輯時分頁暫時收起，按「返回共同編輯工作分頁」即可回到首頁。豬場管理可以新增或搜尋既有豬場（沿用原 ID）；按「新增／標記」若沒有選地塊，需先在地圖選點或填入正確經緯度；待審分頁可以核准或退回案件。所有操作狀態會顯示在視窗頂端。登入 Google 後新的本機查核會嘗試同步到 <code>sharedAudits</code>；舊查核可以按「上傳既有本機查核」，另一台設備用「讀取雲端查核」及「匯入缺少的查核」。雲端查核清單可搜尋名稱、篩選狀態、查看地圖及詳細資料；內部地塊編碼收在詳情中。相同地塊不覆蓋本機既有記錄，雲端查核不等於正式核定。</p>
+ <h3>資料一致性健康檢查（V3.4.40）</h3><p>在「系統工具 → 資料健檢」選擇「資料一致性」可檢查可能重複豬場、核定與定位不一致、查核關聯失聯。結果僅供人工檢查，點紀錄可開啟地圖或查核詳情；不會自行合併或刪除正式豬場。</p>
+ <h3>管理員及資料安全</h3><p>管理員權限需由 Firebase Authentication 登入與 Firestore <code>admins/{UID}</code> 的管理員身分共同確認。已有正式名冊請勿重新初始化 315 筆；部署新版網站不會自動更新 Firestore 規則。</p>
+   <details><summary>核准後為何還有人工標記？</summary><p>核准成功後，與正式豬場有明確地塊／紀錄關聯的人工判定標記應停止顯示，查核歷史仍可追查。若舊標記無明確關聯，不會僅憑距離接近就自動刪除，請人工核對。</p></details>
+   <details><summary>新增豬場後總數一直增加？</summary><p>新增前務必先搜尋「連結到已有豬場」，更新既有紀錄不應增加總數。若總數異常，先備份並確認哪些是本機暫存、哪些是 Firestore 正式筆數，勿直接批次刪除。</p></details>
+   <details><summary>正式刪除後仍看到判定地塊？</summary><p>已刪除的正式豬場不可直接用舊初始名冊補回；查核歷史與正式豬場是不同資料。若標示持續存在，請區分本機查核圖層與正式標記來源。</p></details>
+   <details><summary>地圖空白／按鈕點不動？</summary><p>先檢查畫面版本、圖層設定、網路與 PWA 快取。地圖空白不等於豬場資料遺失；若手機觸控異常可切換瀏覽模式並重新開啟。</p></details>
+   <details><summary>哪些資料會跨裝置同步？</summary><p>Firestore 已核准豬場和待審案件可依權限同步；部分人工查核及設定仍為本機資料，不代表其他裝置也會立即看到。</p></details>
+   <details><summary>怎麼備份？</summary><p>更新或刪除前先匯出完整 JSON 及雲端資料備份。本機紀錄可能因清除瀏覽器資料而遺失；不要在未備份前直接清除網站儲存空間。</p></details>
+   <p class="help-warning">有關資料來源：F03 畜牧使用地塊不等於豬場現況或官方營業許可。首次雲端部署請先確認 Firestore 規則、管理員 UID 與跨帳號測試。</p>
+  </div>
+ <h3>複查佐證差異比對（V3.4.40）</h3><p>管理員完成伺服器稽核並保存本機佐證後，可到「本機／雲端複查佐證差異與選擇性歸檔」先讀取雲端歷史，確認本機與最新歷史是否一致，再選擇是否逐筆追加歷史。此操作不覆寫其他管理員的紀錄，也不改變正式核定。使用前需先發布隨包 Firestore 規則。</p>
+ </div><footer class="help-footer"><span id="helpFootHint">新版操作說明 · V3.4.40</span><button id="helpDone" type="button" class="help-primary">了解，返回地圖</button></footer>
+</section>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<footer class="sr-only">底圖：國土測繪中心；F03 土地盤查：農業及農地資源盤查圖資；ATIS 影像於官方網站開啟。</footer>
+</div><script src="./assets/js/pwa-install-v3440.js"></script>
+<dialog id="countyF03Dialog" aria-labelledby="countyF03Title">
+<header><div><h2 id="countyF03Title">全臺 F03 縣市資料庫</h2><p>分區保存實際畜牧使用輪廓，不以概覽向量冒充精確資料。</p></div><button id="countyF03Close" type="button" aria-label="關閉">✕</button></header>
+<div class="county-controls"><label>盤查年度<select id="countyF03Year"><option value="4">112 年</option><option value="5">111 年</option></select></label><label>縣市<select id="countyF03Name"></select></label></div>
+<p id="countyF03Summary" aria-live="polite"></p><p id="countyF03SnapshotInfo" aria-live="polite"></p><div class="county-actions">
+<button id="countyF03Acquire" class="county-primary" type="button">下載官方原始面</button><button id="countyF03Import" type="button">匯入縣市 GeoJSON</button><button id="countyF03Export" type="button">匯出備份</button><button id="countyF03Delete" type="button">移除本機檔</button>
+<input id="countyF03File" type="file" accept=".json,.geojson,application/json,application/geo+json" hidden></div>
+<label class="county-confirm"><input id="countyF03Confirm" type="checkbox"> 我確認匯入檔案是選定年度的 F03 畜牧使用原始面、具有使用權。</label>
+<p id="countyF03Message" role="status" aria-live="polite">選擇縣市後可下載或匯入。官方服務失敗時保留既有檔案。</p>
+<div id="countyF03Grid" class="county-grid" role="group" aria-label="22縣市資料狀態"></div>
+<footer>橘色輪廓：原始幾何／使用者匯入；土褐色：官方概覽參考。檔案匯入不代表全縣完整性或合法性已確認。原始面未取得的縣市仍照原本線上向量顯示。本機資料不會自動同步 Firebase。</footer>
+</dialog><script src="./assets/js/f03-county-ui.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const tag=document.getElementById('cloudBuildTag');
+ if(window.PIG_COMMUNITY_BUILD!=='V3.4.40'){
+  if(tag)tag.textContent='V3.4.40 · 登入模組未載入／版本不一致';
+  const box=document.getElementById('cloudWizardAuthStatus');
+  if(box)box.textContent='登入模組未載入或版本不一致。請開啟 index-v3440.html，確認完整 ZIP 已上傳。';
+ }
+});
+</script></body></html>

@@ -47,6 +47,7 @@ async function diagnose(){
   line('診斷時間：'+new Date().toLocaleString('zh-TW'));
   line('專案：'+conf.projectId+'｜資料庫：(default)');
   line('網域：'+location.origin);
+  line('登入儲存：IndexedDB 優先，分頁／記憶體備援；不使用 localStorage');
   await timed(auth.authStateReady());
   const u=auth.currentUser;
   if(!u){line('未還原登入狀態。請按「使用 Google 登入」，選擇原本的帳號。');return}
@@ -75,7 +76,7 @@ try{
  if(!conf?.projectId||!conf?.apiKey)throw Error('無法讀取現有 cloud-config.js；請將本檔放於 GitHub 網站根目錄');
  const base='https://www.gstatic.com/firebasejs/12.19.0/';
  const [M,al,fl]=await timed(Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]));
- A=al;F=fl;app=M.initializeApp(conf,'pig-farm-map');auth=A.getAuth(app);db=F.getFirestore(app);
+ A=al;F=fl;app=M.initializeApp(conf,'pig-farm-map');auth=A.initializeAuth(app,{persistence:[A.indexedDBLocalPersistence,A.browserSessionPersistence,A.inMemoryPersistence],popupRedirectResolver:A.browserPopupRedirectResolver});db=F.getFirestore(app);
  run.onclick=diagnose;login.onclick=async()=>{if(busy)return;login.disabled=true;try{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await A.signInWithPopup(auth,p);await diagnose()}catch(e){line('Google 登入：'+code(e));login.disabled=false}};
  await diagnose();
 }catch(e){report.textContent='Firebase 初始化失敗：'+code(e)}
